@@ -243,6 +243,130 @@ body {
 		animation: none;
 	}
 }
+
+/* กล่องส่งความเห็น ddFeedback: src/ui/feedback.gd เรียก open แล้วส่งเข้า Google Form */
+#ddfb {
+	position: fixed;
+	inset: 0;
+	z-index: 20;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	padding-top: max(4vh, 12px);
+	background: rgba(6, 19, 18, 0.62);
+	font-family: 'DD Mitr', 'Noto Sans Thai', system-ui, sans-serif;
+	font-weight: 500;
+	user-select: text;
+	-webkit-user-select: text;
+	touch-action: auto;
+}
+
+#ddfb .fb-card {
+	box-sizing: border-box;
+	width: min(92vw, 560px);
+	max-height: 90vh;
+	overflow: auto;
+	padding: 20px 22px 18px;
+	border-radius: 18px;
+	background: #fbf6ea;
+	color: #24403c;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+#ddfb h2 {
+	margin: 0 0 10px;
+	font-size: 24px;
+	font-weight: 500;
+}
+
+#ddfb .fb-label {
+	margin: 0 0 6px;
+	font-size: 17px;
+	color: #5d6b68;
+}
+
+#ddfb .fb-stars {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+
+#ddfb .fb-stars button {
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 0;
+	background: none;
+	font-size: 38px;
+	line-height: 48px;
+	color: #d6cdb8;
+	cursor: pointer;
+}
+
+#ddfb .fb-stars button.on {
+	color: #f2b630;
+}
+
+#ddfb textarea {
+	box-sizing: border-box;
+	width: 100%;
+	height: 150px;
+	padding: 10px 12px;
+	border: 2px solid #d6cdb8;
+	border-radius: 12px;
+	background: #fff;
+	color: #24403c;
+	font: inherit;
+	font-size: 17px;
+	resize: vertical;
+}
+
+#ddfb textarea:focus {
+	outline: none;
+	border-color: #2f8f83;
+}
+
+#ddfb .fb-msg {
+	min-height: 24px;
+	margin: 8px 0 4px;
+	font-size: 16px;
+	color: #c2533f;
+}
+
+#ddfb .fb-msg.ok {
+	color: #2f8f83;
+}
+
+#ddfb .fb-row {
+	display: flex;
+	gap: 10px;
+	justify-content: flex-end;
+}
+
+#ddfb .fb-row button {
+	min-width: 110px;
+	height: 48px;
+	padding: 0 18px;
+	border: 0;
+	border-radius: 24px;
+	font: inherit;
+	font-size: 19px;
+	cursor: pointer;
+}
+
+#ddfb .fb-close {
+	background: #e8e0cc;
+	color: #24403c;
+}
+
+#ddfb .fb-send {
+	background: #e0614a;
+	color: #fff;
+}
+
+#ddfb .fb-send:disabled {
+	opacity: 0.55;
+}
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -274,7 +398,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":85404800,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":85409420,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -496,6 +620,87 @@ const engine = new Engine(GODOT_CONFIG);
 			}, 1000);
 		}, fail);
 	}
+}());
+// กล่องส่งความเห็น: เปิดจาก src/ui/feedback.gd ส่งแบบ no-cors เข้า Google Form อ่านผลตอบกลับไม่ได้ ส่งได้ถือว่าสำเร็จ
+window.ddFeedback = (function () {
+	let box = null;
+	function open(json) {
+		if (box) return;
+		const c = JSON.parse(json);
+		const t = c.t;
+		let rate = 0;
+		box = document.createElement('div');
+		box.id = 'ddfb';
+		box.innerHTML = '<div class="fb-card" role="dialog" aria-modal="true"><h2></h2><p class="fb-label fb-rl"></p>'
+			+ '<div class="fb-stars"></div><textarea maxlength="3000"></textarea><p class="fb-msg"></p>'
+			+ '<div class="fb-row"><button type="button" class="fb-close"></button><button type="button" class="fb-send"></button></div></div>';
+		box.querySelector('h2').textContent = t.title;
+		box.querySelector('.fb-rl').textContent = t.rate;
+		const ta = box.querySelector('textarea');
+		ta.placeholder = t.hint;
+		const msg = box.querySelector('.fb-msg');
+		const send = box.querySelector('.fb-send');
+		const shut = box.querySelector('.fb-close');
+		send.textContent = t.send;
+		shut.textContent = t.close;
+		const stars = box.querySelector('.fb-stars');
+		for (let i = 1; i <= 5; i++) {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.textContent = '★';
+			b.setAttribute('aria-label', String(i));
+			b.onclick = function () {
+				rate = i;
+				stars.querySelectorAll('button').forEach(function (x, k) { x.classList.toggle('on', k < i); });
+			};
+			stars.appendChild(b);
+		}
+		function close() {
+			if (!box) return;
+			box.remove();
+			box = null;
+			const cv = document.getElementById('canvas');
+			if (cv) cv.focus();
+		}
+		shut.onclick = close;
+		box.addEventListener('pointerdown', function (e) { if (e.target === box) close(); });
+		// คีย์ในกล่องไม่ส่งต่อให้เกม Esc ปิดกล่อง
+		['keydown', 'keyup', 'keypress'].forEach(function (k) {
+			box.addEventListener(k, function (e) {
+				e.stopPropagation();
+				if (k === 'keydown' && e.key === 'Escape') close();
+			});
+		});
+		send.onclick = function () {
+			const text = ta.value.trim();
+			if (!rate && !text) {
+				msg.className = 'fb-msg';
+				msg.textContent = t.empty;
+				return;
+			}
+			const info = c.game + ' ' + screen.width + 'x' + screen.height + ' ' + navigator.userAgent;
+			const body = new URLSearchParams();
+			body.append(c.rate, rate ? String(rate) : '');
+			body.append(c.text, text);
+			body.append(c.info, info.slice(0, 500));
+			send.disabled = true;
+			msg.className = 'fb-msg ok';
+			msg.textContent = t.sending;
+			fetch(c.form, { method: 'POST', mode: 'no-cors', body: body }).then(function () {
+				msg.className = 'fb-msg ok';
+				msg.textContent = t.thanks;
+				ta.value = '';
+				setTimeout(close, 1400);
+			}, function () {
+				send.disabled = false;
+				msg.className = 'fb-msg';
+				msg.textContent = t.fail;
+			});
+		};
+		document.body.appendChild(box);
+		ta.focus();
+	}
+	return { open: open };
 }());
 		</script>
 	</body>
