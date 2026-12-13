@@ -321,6 +321,19 @@ body {
 	resize: vertical;
 }
 
+#ddfb input {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 10px 12px;
+	border: 2px solid #d6cdb8;
+	border-radius: 12px;
+	background: #fff;
+	color: #24403c;
+	font: inherit;
+	font-size: 22px;
+}
+
+#ddfb input:focus,
 #ddfb textarea:focus {
 	outline: none;
 	border-color: #2f8f83;
@@ -398,7 +411,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":85408700,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":86406752,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -699,6 +712,49 @@ window.ddFeedback = (function () {
 		};
 		document.body.appendChild(box);
 		ta.focus();
+	}
+	return { open: open };
+}());
+// กล่องพิมพ์ข้อความ ddPrompt: src/ui/profile_sheet.gd เรียก open ด้วย JSON กับ callback ใช้หน้าตากล่องความเห็น
+// ตกลง = ส่งข้อความกลับ, ยกเลิก = ส่ง null
+window.ddPrompt = (function () {
+	let box = null;
+	function open(json, cb) {
+		if (box) return;
+		const c = JSON.parse(json);
+		box = document.createElement('div');
+		box.id = 'ddfb';
+		box.innerHTML = '<div class="fb-card" role="dialog" aria-modal="true"><h2></h2><input type="text" autocomplete="nickname">'
+			+ '<p class="fb-msg"></p><div class="fb-row"><button type="button" class="fb-close"></button><button type="button" class="fb-send"></button></div></div>';
+		box.querySelector('h2').textContent = c.title;
+		const inp = box.querySelector('input');
+		inp.maxLength = c.max;
+		inp.value = c.value || '';
+		const ok = box.querySelector('.fb-send');
+		const no = box.querySelector('.fb-close');
+		ok.textContent = c.ok;
+		no.textContent = c.cancel;
+		function done(v) {
+			if (!box) return;
+			box.remove();
+			box = null;
+			const cv = document.getElementById('canvas');
+			if (cv) cv.focus();
+			cb(v);
+		}
+		ok.onclick = function () { done(inp.value); };
+		no.onclick = function () { done(null); };
+		box.addEventListener('pointerdown', function (e) { if (e.target === box) done(null); });
+		['keydown', 'keyup', 'keypress'].forEach(function (k) {
+			box.addEventListener(k, function (e) {
+				e.stopPropagation();
+				if (k === 'keydown' && e.key === 'Escape') done(null);
+				if (k === 'keydown' && e.key === 'Enter' && !e.isComposing) done(inp.value);
+			});
+		});
+		document.body.appendChild(box);
+		inp.focus();
+		inp.select();
 	}
 	return { open: open };
 }());
