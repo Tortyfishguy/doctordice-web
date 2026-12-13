@@ -9,6 +9,10 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+		<meta name="apple-mobile-web-app-title" content="Doctor Dice">
 		<title>Doctor Dice</title>
 		<link rel="preload" href="loader-mitr.ttf" as="font" type="font/ttf" crossorigin>
 		<style>
@@ -380,6 +384,198 @@ body {
 #ddfb .fb-send:disabled {
 	opacity: 0.55;
 }
+
+/* การ์ดสอนเพิ่มลงหน้าจอโฮม ddInstall: มือถือที่ยังเปิดในเบราว์เซอร์ ขึ้นทับหน้าโหลด โหลดเสร็จแล้วรอกดก่อนเข้าเกม
+   ขนาดตามจอจริงไม่ใช่เวที 1920x1080 เพราะมือถือแนวตั้งย่อเวทีจนอ่านไม่ออก */
+#ddin {
+	position: fixed;
+	inset: 0;
+	z-index: 15;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: 12px;
+	box-sizing: border-box;
+	background: rgba(4, 17, 15, 0.55);
+	font-family: 'DD Mitr', 'Noto Sans Thai', system-ui, sans-serif;
+	font-weight: 500;
+	touch-action: auto;
+	animation: ddl-in .4s ease-out backwards;
+}
+
+#ddin .in-card {
+	box-sizing: border-box;
+	width: min(94vw, 520px);
+	max-height: 100%;
+	overflow: auto;
+	padding: 18px 20px 16px;
+	border-radius: 18px;
+	background: #fbf6ea;
+	color: #24403c;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+#ddin h2 {
+	margin: 0 0 6px;
+	font-size: 22px;
+	font-weight: 500;
+}
+
+#ddin .in-lead {
+	margin: 0 0 10px;
+	font-size: 16px;
+	line-height: 1.45;
+	color: #5d6b68;
+}
+
+#ddin ol {
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+	counter-reset: st;
+}
+
+#ddin li {
+	position: relative;
+	margin: 0 0 8px;
+	padding: 2px 0 0 38px;
+	min-height: 28px;
+	font-size: 17px;
+	line-height: 1.45;
+	counter-increment: st;
+}
+
+#ddin li::before {
+	content: counter(st);
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 28px;
+	height: 28px;
+	border-radius: 14px;
+	background: #2f8f83;
+	color: #fff;
+	font-size: 16px;
+	line-height: 28px;
+	text-align: center;
+}
+
+#ddin li b {
+	font-weight: 500;
+	color: #c2533f;
+}
+
+#ddin .in-ic {
+	display: inline-block;
+	width: 26px;
+	height: 26px;
+	margin: 0 2px;
+	vertical-align: -7px;
+	border-radius: 6px;
+	background: #e8e0cc;
+}
+
+#ddin .in-ic svg {
+	display: block;
+	width: 26px;
+	height: 26px;
+	fill: none;
+	stroke: #2a6fdb;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+#ddin .in-ic svg .f {
+	fill: #24403c;
+	stroke: none;
+}
+
+#ddin .in-big {
+	display: block;
+	width: 100%;
+	height: 52px;
+	margin: 0 0 12px;
+	border: 0;
+	border-radius: 26px;
+	background: #2f8f83;
+	color: #fff;
+	font: inherit;
+	font-size: 20px;
+	cursor: pointer;
+}
+
+#ddin .in-note {
+	margin: 0 0 10px;
+	font-size: 15px;
+	color: #2f8f83;
+	min-height: 0;
+}
+
+#ddin .in-load {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 4px 0 12px;
+	font-size: 15px;
+	color: #5d6b68;
+	font-variant-numeric: tabular-nums;
+}
+
+#ddin .in-load span {
+	white-space: nowrap;
+}
+
+#ddin .in-bar {
+	position: relative;
+	flex: 1;
+	height: 8px;
+	border-radius: 4px;
+	background: #e8e0cc;
+	overflow: hidden;
+}
+
+#ddin .in-bar i {
+	position: absolute;
+	inset: 0;
+	border-radius: 4px;
+	background: #2f8f83;
+	transform-origin: 0 0;
+	transform: scaleX(0);
+	transition: transform .3s ease-out;
+}
+
+#ddin .in-row {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+#ddin .in-row button {
+	height: 48px;
+	padding: 0 18px;
+	border: 0;
+	border-radius: 24px;
+	font: inherit;
+	font-size: 17px;
+	cursor: pointer;
+}
+
+#ddin .in-never {
+	background: none;
+	color: #8a8f86;
+	padding: 0 4px;
+}
+
+#ddin .in-play {
+	background: #e0614a;
+	color: #fff;
+}
+
+#ddin .in-ready .in-play {
+	box-shadow: 0 0 0 4px #e0614a44;
+}
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -411,9 +607,194 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":86523044,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":86523076,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
+
+// การ์ดสอนเพิ่มลงหน้าจอโฮม DECISIONS "grilling สอนเพิ่มลงหน้าจอโฮม"
+// ขึ้นเฉพาะมือถือกับแท็บเล็ตที่ยังเปิดในเบราว์เซอร์ ทุกครั้งจนกว่าจะติดตั้งหรือกดไม่ต้องแสดงอีก
+// iPhone iPad: บอกปุ่มแชร์ ส่วน Android: ปุ่มติดตั้งกดครั้งเดียวถ้าเบราว์เซอร์ส่ง beforeinstallprompt ไม่งั้นบอกเมนูสามจุด
+// เบราว์เซอร์ในแอป LINE Facebook Instagram: บอกให้เปิดใน Safari หรือ Chrome ก่อน LINE มีปุ่มเปิดข้างนอก
+const guide = (function () {
+	const ua = navigator.userAgent || '';
+	const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+	const android = /Android/.test(ua);
+	const line = /\bLine\//i.test(ua);
+	const inapp = line || /FBAN|FBAV|FB_IAB|Instagram|Messenger|BytedanceWebview|musical_ly/i.test(ua) || (android && /; wv\)/.test(ua));
+	const app = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+	const KEY = 'dd.install.skip';
+	let skip = false;
+	try {
+		skip = localStorage.getItem(KEY) === '1';
+	} catch (e) {}
+	const TH = /^th\b/i.test(navigator.language || '');
+	const SHARE = '<span class="in-ic"><svg viewBox="0 0 26 26"><path d="M13 4v12M8.5 8.5 13 4l4.5 4.5M9 11.5H7v10h12v-10h-2"/></svg></span>';
+	const DOTS = '<span class="in-ic"><svg viewBox="0 0 26 26"><circle class="f" cx="13" cy="6.5" r="2"/><circle class="f" cx="13" cy="13" r="2"/><circle class="f" cx="13" cy="19.5" r="2"/></svg></span>';
+	const S = TH ? {
+		title: 'เล่นเต็มจอแบบแอป',
+		lead: 'เพิ่ม Doctor Dice ลงหน้าจอโฮม แล้วเปิดเกมจากไอคอน จะได้เล่นเต็มจอ ไม่มีแถบเบราว์เซอร์บัง',
+		ios: [`แตะปุ่มแชร์ ${SHARE} หรือปุ่ม ${DOTS} ที่แถบเบราว์เซอร์`, 'เลื่อนลงแล้วเลือก <b>เพิ่มไปยังหน้าจอโฮม</b>', 'แตะ <b>เพิ่ม</b> แล้วเปิดเกมจากไอคอนบนหน้าจอโฮม'],
+		android: [`แตะเมนู ${DOTS} มุมขวาบนของเบราว์เซอร์`, 'เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>', 'เปิดเกมจากไอคอนบนหน้าจอหลัก'],
+		install: 'ติดตั้งลงหน้าจอหลัก',
+		installed: 'ติดตั้งแล้ว ปิดหน้านี้แล้วเปิดเกมจากไอคอน Doctor Dice บนหน้าจอหลัก',
+		inTitle: 'เปิดในเบราว์เซอร์ก่อน',
+		inLead: 'ตอนนี้เกมเปิดอยู่ในแอปแชท ซึ่งเพิ่มลงหน้าจอโฮมไม่ได้ เปิดลิงก์นี้ใน Safari หรือ Chrome ก่อน แล้วค่อยเพิ่มลงหน้าจอโฮม',
+		inSteps: [`แตะเมนู ${DOTS} หรือปุ่มแชร์ ${SHARE} ที่มุมจอ`, `เลือก <b>${ios ? 'เปิดใน Safari' : 'เปิดใน Chrome'}</b> หรือ <b>เปิดในเบราว์เซอร์</b>`],
+		open: 'เปิดในเบราว์เซอร์',
+		copy: 'คัดลอกลิงก์',
+		copied: 'คัดลอกแล้ว วางในเบราว์เซอร์ได้เลย',
+		load: (p) => `กำลังโหลดเกม ${p}%`,
+		ready: 'เกมพร้อมแล้ว',
+		play: 'เล่นในเบราว์เซอร์',
+		never: 'ไม่ต้องแสดงอีก',
+	} : {
+		title: 'Play full screen like an app',
+		lead: 'Add Doctor Dice to your Home Screen and open it from the icon to play full screen without the browser bars.',
+		ios: [`Tap the Share button ${SHARE} or the ${DOTS} button in the browser bar`, 'Scroll down and choose <b>Add to Home Screen</b>', 'Tap <b>Add</b>, then open the game from the icon on your Home Screen'],
+		android: [`Tap the ${DOTS} menu at the top right of the browser`, 'Choose <b>Install app</b> or <b>Add to Home screen</b>', 'Open the game from the icon on your Home screen'],
+		install: 'Install to Home screen',
+		installed: 'Installed. Close this page and open Doctor Dice from its icon on your Home screen.',
+		inTitle: 'Open in your browser first',
+		inLead: 'The game is open inside a chat app, which cannot add it to your Home Screen. Open this link in Safari or Chrome first, then add it.',
+		inSteps: [`Tap the ${DOTS} menu or the Share button ${SHARE} in a corner`, `Choose <b>${ios ? 'Open in Safari' : 'Open in Chrome'}</b> or <b>Open in browser</b>`],
+		open: 'Open in browser',
+		copy: 'Copy link',
+		copied: 'Copied. Paste it into your browser.',
+		load: (p) => `Loading the game ${p}%`,
+		ready: 'The game is ready',
+		play: 'Play in the browser',
+		never: "Don't show again",
+	};
+	let box = null;
+	let prompt = null;
+	let onClose = null;
+	let k = 0;
+	let isReady = false;
+	addEventListener('beforeinstallprompt', (e) => {
+		e.preventDefault();
+		prompt = e;
+		render();
+	});
+	addEventListener('appinstalled', () => {
+		prompt = null;
+		note(S.installed);
+	});
+	function note(t) {
+		const n = box && box.querySelector('.in-note');
+		if (n) {
+			n.textContent = t;
+		}
+	}
+	function render() {
+		if (!box) {
+			return;
+		}
+		const card = box.querySelector('.in-card');
+		const steps = inapp ? S.inSteps : (ios ? S.ios : S.android);
+		let html = `<h2>${inapp ? S.inTitle : S.title}</h2><p class="in-lead">${inapp ? S.inLead : S.lead}</p>`;
+		if (!inapp && android && prompt) {
+			html += `<button type="button" class="in-big in-install">${S.install}</button>`;
+		} else {
+			html += '<ol>' + steps.map((t) => `<li>${t}</li>`).join('') + '</ol>';
+		}
+		if (inapp) {
+			html += (line ? `<button type="button" class="in-big in-open">${S.open}</button>` : '')
+				+ `<button type="button" class="in-big in-copy">${S.copy}</button>`;
+		}
+		html += '<p class="in-note"></p><div class="in-load"><div class="in-bar"><i></i></div><span></span></div>'
+			+ `<div class="in-row"><button type="button" class="in-never">${S.never}</button><button type="button" class="in-play">${S.play}</button></div>`;
+		card.innerHTML = html;
+		card.querySelector('.in-play').onclick = close;
+		card.querySelector('.in-never').onclick = () => {
+			try {
+				localStorage.setItem(KEY, '1');
+			} catch (e) {}
+			close();
+		};
+		const inst = card.querySelector('.in-install');
+		if (inst) {
+			inst.onclick = () => {
+				const p = prompt;
+				prompt = null;
+				p.prompt();
+				p.userChoice.then((c) => {
+					if (c && c.outcome === 'accepted') {
+						note(S.installed);
+					} else {
+						render();
+					}
+				}, render);
+			};
+		}
+		const open = card.querySelector('.in-open');
+		if (open) {
+			open.onclick = () => {
+				const u = new URL(location.href);
+				u.searchParams.set('openExternalBrowser', '1');
+				location.href = u.toString();
+			};
+		}
+		const copy = card.querySelector('.in-copy');
+		if (copy) {
+			copy.onclick = () => {
+				const ok = () => note(S.copied);
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(location.href).then(ok, () => note(location.href));
+				} else {
+					note(location.href);
+				}
+			};
+		}
+		paint();
+	}
+	function paint() {
+		if (!box) {
+			return;
+		}
+		box.querySelector('.in-bar i').style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`;
+		box.querySelector('.in-load span').textContent = isReady ? S.ready : S.load(Math.floor(k * 100));
+		box.classList.toggle('in-ready', isReady);
+	}
+	function close() {
+		if (!box) {
+			return;
+		}
+		box.remove();
+		box = null;
+		const cv = document.getElementById('canvas');
+		if (cv) {
+			cv.focus();
+		}
+		if (onClose) {
+			onClose();
+		}
+	}
+	return {
+		// cb เรียกตอนปิดการ์ด
+		show(cb) {
+			onClose = cb;
+			if (box || app || skip || !(ios || android)) {
+				return;
+			}
+			box = document.createElement('div');
+			box.id = 'ddin';
+			box.innerHTML = '<div class="in-card" role="dialog" aria-modal="true"></div>';
+			['keydown', 'keyup', 'keypress'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation()));
+			document.body.appendChild(box);
+			render();
+		},
+		open: () => box !== null,
+		progress(v) {
+			k = v;
+			paint();
+		},
+		ready() {
+			isReady = true;
+			k = 1;
+			paint();
+		},
+	};
+}());
 
 (function () {
 	const L = {"boot":{"_note":"2026-11-21 หน้าโหลดเว็บ (DECISIONS \"grilling หน้าโหลดเว็บ\") อยู่ใน web/shell.html tools/web.sh ฝังกลุ่มนี้ลง index.html พื้น = ฉากเมนูเบลอวางแบบ menu.art_offset_x logo = โลโก้กลางจอ เลื่อนไปจอดที่ menu.logo ตอนเสร็จ ecg = เส้นชีพจรเลื่อนวนด้วย CSS ไม่บอกความคืบหน้า bar = แถบความคืบหน้า text = กำลังดาวน์โหลด หรือ กำลังเตรียมห้องตรวจ hint = บรรทัดเล็กหลังรอเกิน 4 วินาที fail = กล่องเปิดเกมไม่ได้","_bg":"2026-11-24 พื้นหน้าโหลด web/loader-bg.webp จาก tools/make_loader_bg.gd = ทางเดินเมนูกว้าง 2640 เบลอ วางที่ x -360 ของเวที 1920 ตรงกับ HallRun บนจอกว้างสุด","bg":[-360,0,2640,1080],"logo":[610,200,700,350],"ecg":[560,590,800,120],"bar":[660,736,600,12],"text":[560,774,800,60],"hint":[460,846,1000,40],"fail":[510,620,900,230]},"art":[-360,2640,1080]};
@@ -482,7 +863,10 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 	let phase = 'dl';
 	let lastCall = 0;
-	const setBar = (k) => { bar.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; };
+	const setBar = (k) => {
+		bar.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`;
+		guide.progress(k);
+	};
 	const showDl = (cur, tot) => {
 		const b = Math.max(1, Math.round(tot / MB));
 		text.textContent = S.dl(cur >= tot ? b : Math.min(b, Math.floor(cur / MB)), b);
@@ -514,9 +898,23 @@ const engine = new Engine(GODOT_CONFIG);
 			showPrep(p);
 		}
 	}
-	// กล่องโลโก้เมนูเป็น px ของหน้าต่างเกม → โลโก้เลื่อนไปจอด 0.65 วินาที ที่เหลือจาง 0.4 วินาที แล้วบอกเกม
+	// เกมพร้อมแต่การ์ดสอนเพิ่มลงหน้าจอโฮมยังเปิด: เก็บไว้ ปิดการ์ดแล้วค่อยเข้าเกม
+	let pending = null;
 	function done(x, y, w, h, gone) {
 		lastCall = performance.now();
+		if (finished || pending) {
+			return;
+		}
+		if (guide.open()) {
+			pending = [x, y, w, h, gone];
+			showPrep(1);
+			guide.ready();
+			return;
+		}
+		doneNow(x, y, w, h, gone);
+	}
+	// กล่องโลโก้เมนูเป็น px ของหน้าต่างเกม → โลโก้เลื่อนไปจอด 0.65 วินาที ที่เหลือจาง 0.4 วินาที แล้วบอกเกม
+	function doneNow(x, y, w, h, gone) {
 		if (finished) {
 			return;
 		}
@@ -558,6 +956,12 @@ const engine = new Engine(GODOT_CONFIG);
 		root.setAttribute('aria-busy', 'false');
 	}
 	window.ddLoader = { prep, done, fail };
+	guide.show(() => {
+		if (pending) {
+			const p = pending;
+			doneNow(p[0], p[1], p[2], p[3], p[4]);
+		}
+	});
 
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
@@ -622,7 +1026,7 @@ const engine = new Engine(GODOT_CONFIG);
 			const watch = setInterval(() => {
 				if (finished) {
 					clearInterval(watch);
-				} else if (performance.now() - lastCall > 30000) {
+				} else if (!pending && performance.now() - lastCall > 30000) {
 					clearInterval(watch);
 					finished = true;
 					root.classList.add('is-done');
