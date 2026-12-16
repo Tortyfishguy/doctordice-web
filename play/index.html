@@ -242,8 +242,61 @@ body {
 	display: none;
 }
 
+/* ปุ่มเพลงหน้าโหลด มุมขวาล่าง · ยังไม่ได้แตะ = เสียงปิดอยู่ กระพริบชวนแตะ */
+.ddl-snd {
+	position: absolute;
+	right: 16px;
+	bottom: 16px;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 2px solid #8dffd666;
+	border-radius: 50%;
+	background: #061312b3;
+	color: #e3f7ef;
+	cursor: pointer;
+	opacity: .55;
+	transition: opacity .3s ease-out;
+}
+
+.ddl-snd svg {
+	display: block;
+	width: 26px;
+	height: 26px;
+	margin: auto;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.ddl-snd .on, .ddl-snd.is-on .off {
+	display: none;
+}
+
+.ddl-snd.is-on .on {
+	display: block;
+}
+
+.ddl-snd.is-on, .ddl-snd:hover {
+	opacity: .9;
+}
+
+.ddl-snd.is-wait {
+	animation: ddl-snd 1.6s ease-in-out infinite;
+}
+
+@keyframes ddl-snd {
+	50% { opacity: .95; }
+}
+
+#ddl.is-fail .ddl-snd {
+	display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.ddl-bob, .ddl-strip, .ddl-stage > *, .ddl-logo {
+	.ddl-bob, .ddl-strip, .ddl-stage > *, .ddl-logo, .ddl-snd.is-wait {
 		animation: none;
 	}
 }
@@ -601,13 +654,14 @@ body {
 					<p class="ddl-hint" data-box="hint"></p>
 					<div class="ddl-fail" data-box="fail"><b></b><small></small></div>
 				</div>
+				<button type="button" class="ddl-snd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="off" d="M16.5 9.5l5 5m0-5l-5 5"/><path class="on" d="M16 9a4 4 0 0 1 0 6m2.8-8.8a8 8 0 0 1 0 11.6"/></svg></button>
 			</div>
 			<div class="ddl-logo"><img class="ddl-bob" src="loader-logo.webp" alt=""></div>
 		</div>
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":87036632,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.music.pck":42509464,"index.pck":92261004,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -815,11 +869,15 @@ const guide = (function () {
 		prep: (p) => `กำลังเตรียมห้องตรวจ ${p}%`,
 		hint: 'เปิดครั้งแรกใช้เวลานานหน่อย ครั้งต่อไปจะเร็วขึ้น',
 		fail: 'เปิดเกมไม่ได้ ลองรีเฟรชหน้าอีกครั้ง',
+		on: 'เปิดเพลง',
+		off: 'ปิดเพลง',
 	} : {
 		dl: (a, b) => `Downloading ${a} of ${b} MB`,
 		prep: (p) => `Preparing the exam room ${p}%`,
 		hint: 'The first launch takes a while. Next time will be faster.',
 		fail: 'The game could not start. Try refreshing the page.',
+		on: 'Music on',
+		off: 'Music off',
 	};
 	document.documentElement.lang = TH ? 'th' : 'en';
 	root.querySelector('.ddl-hint').textContent = S.hint;
@@ -853,6 +911,119 @@ const guide = (function () {
 	}
 	fit();
 	addEventListener('resize', fit);
+
+	// เพลงบรรเลงเบา ๆ ระหว่างโหลด tools/build_loader_music.py · ความดังตามเสียงเพลงที่ตั้งในเกมรอบก่อน localStorage dd.vol
+	// เบราว์เซอร์ไม่ให้เล่นเสียงก่อนผู้เล่นแตะ: ลองเล่นทันที ไม่ได้ก็เริ่มตอนแตะหรือกดปุ่มครั้งแรก · เกมพร้อมแล้วค่อย ๆ เงียบ
+	const music = (function () {
+		const M = {"pad": 1.0, "len": 37.5};
+		const btn = root.querySelector('.ddl-snd');
+		const AC = window.AudioContext || window.webkitAudioContext;
+		const store = (k, v) => {
+			try {
+				if (v === undefined) {
+					return localStorage.getItem(k);
+				}
+				localStorage.setItem(k, v);
+			} catch (e) {
+				// โหมดส่วนตัวบางเบราว์เซอร์ไม่มี localStorage
+			}
+			return null;
+		};
+		const v = parseFloat(store('dd.vol'));
+		const vol = v >= 0 && v <= 1 ? v : 0.8;
+		if (!M || !AC || vol < 0.01) {
+			return { stop() {} };
+		}
+		const LEVEL = 0.5 * vol;
+		let muted = store('dd.loaderMute') === '1';
+		let stopped = false;
+		let src = null;
+		const ctx = new AC();
+		const gain = ctx.createGain();
+		gain.gain.value = 0;
+		gain.connect(ctx.destination);
+		const playing = () => ctx.state === 'running' && !muted;
+		function apply() {
+			const on = playing() && src !== null && !stopped;
+			const t = ctx.currentTime;
+			gain.gain.cancelScheduledValues(t);
+			gain.gain.setValueAtTime(gain.gain.value, t);
+			gain.gain.linearRampToValueAtTime(on ? LEVEL : 0, t + (on ? 2.0 : 0.3));
+			btn.classList.toggle('is-on', playing());
+			btn.classList.toggle('is-wait', !muted && ctx.state !== 'running');
+			btn.setAttribute('aria-label', playing() ? S.off : S.on);
+			btn.title = btn.getAttribute('aria-label');
+		}
+		function wake(e) {
+			if (stopped || muted || (e && e.target.closest && e.target.closest('.ddl-snd'))) {
+				return;
+			}
+			ctx.resume().then(apply, () => {});
+		}
+		const EV = ['pointerdown', 'keydown', 'touchend'];
+		for (const k of EV) {
+			addEventListener(k, wake, true);
+		}
+		ctx.onstatechange = apply;
+		btn.addEventListener('click', () => {
+			muted = playing();
+			store('dd.loaderMute', muted ? '1' : '0');
+			if (muted) {
+				apply();
+			} else {
+				ctx.resume().then(apply, () => {});
+			}
+		});
+		const vis = () => {
+			if (stopped) {
+				return;
+			}
+			if (document.hidden) {
+				ctx.suspend();
+			} else if (!muted) {
+				ctx.resume().then(apply, () => {});
+			}
+		};
+		document.addEventListener('visibilitychange', vis);
+		fetch('loader-music.mp3').then((r) => r.arrayBuffer())
+			.then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
+			.then((buf) => {
+				if (stopped) {
+					return;
+				}
+				// ไฟล์เป็นคาบ len วินาทีตลอดทั้งไฟล์ ต่อหัวท้ายไว้ฝั่งละ pad วน pad ถึง pad + len ต่อเนียนแม้ตัวถอดเลื่อนต้นไฟล์
+				src = ctx.createBufferSource();
+				src.buffer = buf;
+				src.loop = true;
+				src.loopStart = M.pad;
+				src.loopEnd = M.pad + M.len;
+				src.connect(gain);
+				src.start();
+				btn.hidden = false;
+				apply();
+				wake();
+			})
+			.catch(() => {});
+		return {
+			// เกมพร้อมหรือเปิดไม่ได้: จาง 1.2 วินาทีแล้วปิด
+			stop() {
+				if (stopped) {
+					return;
+				}
+				stopped = true;
+				for (const k of EV) {
+					removeEventListener(k, wake, true);
+				}
+				document.removeEventListener('visibilitychange', vis);
+				apply();
+				const t = ctx.currentTime;
+				gain.gain.cancelScheduledValues(t);
+				gain.gain.setValueAtTime(gain.gain.value, t);
+				gain.gain.linearRampToValueAtTime(0, t + 1.2);
+				setTimeout(() => ctx.close().catch(() => {}), 1400);
+			},
+		};
+	}());
 
 	// แถบ: ดาวน์โหลด 60% แรก เตรียมห้องตรวจ 40% หลัง
 	const DL = 0.6;
@@ -921,6 +1092,7 @@ const guide = (function () {
 		finished = true;
 		showPrep(1);
 		root.setAttribute('aria-busy', 'false');
+		music.stop();
 		const c = canvas.getBoundingClientRect();
 		const k = c.width / (canvas.width || c.width);
 		const r = logo.getBoundingClientRect();
@@ -949,6 +1121,7 @@ const guide = (function () {
 	function fail(err) {
 		console.error(err);
 		finished = true;
+		music.stop();
 		clearTimeout(slow);
 		const msg = err instanceof Error ? err.message : (typeof err === 'string' ? err : '');
 		root.querySelector('.ddl-fail small').textContent = msg;
@@ -1006,6 +1179,10 @@ const guide = (function () {
 				fail(e.reason);
 			}
 		});
+		// เพลงแยกไฟล์ tools/web.sh ใส่ขนาดไว้ใน fileSizes · โหลดพร้อมไฟล์หลัก แถบนับรวม Sound._mount_web_music เปิดตอนเริ่มเกม
+		if ((GODOT_CONFIG.fileSizes || {})['index.music.pck']) {
+			engine.preloadFile('index.music.pck', '/index.music.pck').catch(fail);
+		}
 		engine.startGame({
 			'onProgress': function (current, tot) {
 				if (phase === 'dl' && current > 0 && tot > 0) {
