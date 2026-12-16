@@ -661,7 +661,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.music.pck":42509464,"index.pck":92261004,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":93643276,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -1093,6 +1093,7 @@ const guide = (function () {
 		showPrep(1);
 		root.setAttribute('aria-busy', 'false');
 		music.stop();
+		setTimeout(lateCopy, 1500);
 		const c = canvas.getBoundingClientRect();
 		const k = c.width / (canvas.width || c.width);
 		const r = logo.getBoundingClientRect();
@@ -1127,6 +1128,39 @@ const guide = (function () {
 		root.querySelector('.ddl-fail small').textContent = msg;
 		root.classList.add('is-fail');
 		root.setAttribute('aria-busy', 'false');
+	}
+	// ไฟล์ทีหลัง index.late.pck: เพลงนอกจากเพลงเมนูกับคลิปฉากจบ tools/web.sh · ไม่ต้องรอก่อนเข้าเกม
+	// เริ่มดาวน์โหลดหลังเกมเริ่ม คัดลอกลงระบบไฟล์ของเกมหลังหน้าโหลดหาย กันกระตุกตอนอุ่น shader · Sound._late_tick เปิดเอง
+	const LATE = 'index.late.pck';
+	let lateBuf = null;
+	let lateCopied = false;
+	function lateCopy() {
+		if (lateBuf === null || lateCopied || !finished) {
+			return;
+		}
+		lateCopied = true;
+		try {
+			engine.copyToFS('/' + LATE, lateBuf);
+		} catch (e) {
+			console.warn(LATE, e);
+		}
+		lateBuf = null;
+	}
+	function lateLoad(n) {
+		fetch(LATE).then((r) => {
+			if (!r.ok) {
+				throw new Error(`HTTP ${r.status}`);
+			}
+			return r.arrayBuffer();
+		}).then((b) => {
+			lateBuf = b;
+			lateCopy();
+		}).catch((e) => {
+			console.warn(LATE, e);
+			if (n < 4) {
+				setTimeout(() => lateLoad(n + 1), 3000 * (n + 1));
+			}
+		});
 	}
 	window.ddLoader = { prep, done, fail };
 	guide.show(() => {
@@ -1179,10 +1213,6 @@ const guide = (function () {
 				fail(e.reason);
 			}
 		});
-		// เพลงแยกไฟล์ tools/web.sh ใส่ขนาดไว้ใน fileSizes · โหลดพร้อมไฟล์หลัก แถบนับรวม Sound._mount_web_music เปิดตอนเริ่มเกม
-		if ((GODOT_CONFIG.fileSizes || {})['index.music.pck']) {
-			engine.preloadFile('index.music.pck', '/index.music.pck').catch(fail);
-		}
 		engine.startGame({
 			'onProgress': function (current, tot) {
 				if (phase === 'dl' && current > 0 && tot > 0) {
@@ -1198,6 +1228,7 @@ const guide = (function () {
 				showPrep(0);
 			}
 			phase = 'run';
+			lateLoad(0);
 			// กันเกมไม่ติดต่อหน้าโหลดเลย: เงียบเกิน 30 วินาทีหลังเริ่มเกม = จางหน้าโหลดออกเอง
 			lastCall = performance.now();
 			const watch = setInterval(() => {
@@ -1210,6 +1241,8 @@ const guide = (function () {
 					logo.style.transition = 'opacity .4s ease-in';
 					logo.style.opacity = '0';
 					setTimeout(remove, 400);
+					music.stop();
+					setTimeout(lateCopy, 1500);
 				}
 			}, 1000);
 		}, fail);
