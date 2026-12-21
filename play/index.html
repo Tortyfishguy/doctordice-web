@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- หน้าโหลดเว็บ (DECISIONS "grilling หน้าโหลดเว็บ") · custom html shell ของ preset Web แทนหน้าตั้งต้นของ Godot · Steam ไม่ใช้
-     ทางเดินเมนูเบลอ โลโก้กลางจอ เส้น ECG เลื่อนวนด้วย CSS transform ที่ขยับต่อได้แม้เกมค้าง แถบความคืบหน้า ข้อความตามภาษาเบราว์เซอร์
+     ทางเดินเมนูเบลอ โลโก้กลางจอ ใต้โลโก้เป็นจอมอนิเตอร์ข้างเตียง เส้นชีพจรวาดไปตามความคืบหน้า ตัวเลข LED บอกเปอร์เซ็นต์ ข้อความตามภาษาเบราว์เซอร์
+     2026-12-21 DECISIONS "หน้าโหลดจอมอนิเตอร์กับการ์ดติดตั้งคลิปบอร์ด" เลขในจอใช้ loader-num.woff2 จาก tools/make_loader_num.py
      ขั้นดาวน์โหลดจาก onProgress ของ Godot · ขั้นเตรียมห้องตรวจ เกมเรียก ddLoader.prep ทุกเฟรมที่อุ่น shader (src/ui/web_loader.gd)
      เสร็จ ddLoader.done ส่งกล่องโลโก้เมนู → โลโก้เลื่อนไปจอด ที่เหลือจาง 0.4 วินาที แล้วบอกเกมให้เมนูเริ่มท่าเข้า
      พิกัดเป็น px เวที 1920x1080 จากกลุ่ม boot ใน layout/layout-1920x1080.json ที่ tools/web.sh ฝังแทน DD_LAYOUT
@@ -15,11 +16,19 @@
 		<meta name="apple-mobile-web-app-title" content="Doctor Dice">
 		<title>Doctor Dice</title>
 		<link rel="preload" href="loader-mitr.ttf" as="font" type="font/ttf" crossorigin>
+		<link rel="preload" href="loader-num.woff2" as="font" type="font/woff2" crossorigin>
 		<style>
 @font-face {
 	font-family: 'DD Mitr';
 	src: url('loader-mitr.ttf') format('truetype');
 	font-weight: 500;
+	font-display: block;
+}
+
+@font-face {
+	font-family: 'DD Num';
+	src: url('loader-num.woff2') format('woff2');
+	font-weight: 600;
 	font-display: block;
 }
 
@@ -75,13 +84,14 @@ body {
 	position: absolute;
 	inset: 0;
 	background: url('loader-bg.webp') no-repeat;
+	filter: blur(6px);
 }
 
 .ddl-bg::after {
 	content: '';
 	position: absolute;
 	inset: 0;
-	background: radial-gradient(ellipse 60% 70% at 50% 50%, #0b242280, #04110fd9);
+	background: radial-gradient(ellipse 70% 80% at 50% 42%, #0b242214, #04110fa6);
 }
 
 .ddl-stage {
@@ -123,77 +133,158 @@ body {
 	70% { transform: translateY(3px) rotate(.5deg); }
 }
 
-.ddl-ecg {
-	overflow: hidden;
-	-webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-	mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+/* จอมอนิเตอร์ข้างเตียง: ตัวเครื่องเหล็กเครื่องมือแพทย์ เงาตกตรงลงล่าง ไฟเครื่องเขียวกับปุ่มหมุนสองปุ่มที่ขอบล่าง */
+.ddl-mon {
+	box-sizing: border-box;
+	border-radius: 30px;
+	background: linear-gradient(180deg, #e4ebe8 0%, #c0ccc8 42%, #93a59f 100%);
+	box-shadow: inset 0 3px 0 #ffffffcc, inset 0 -5px 0 #74857f, 0 10px 0 #0e1f1c, 0 22px 36px #000000a6;
 }
 
-.ddl-strip {
+.ddl-mon::before {
+	content: '';
+	position: absolute;
+	right: 100px;
+	bottom: 12px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: #6ff2a8;
+	box-shadow: 0 0 10px #4dffa0, inset 0 -2px 0 #2b9a5d;
+	animation: ddl-led 1.1s ease-in-out infinite;
+}
+
+.ddl-mon::after {
+	content: '';
+	position: absolute;
+	right: 30px;
+	bottom: 6px;
+	width: 56px;
+	height: 24px;
+	background:
+		radial-gradient(circle at 12px 12px, #e4ebe8 0 6px, #5d6e69 7px 10px, transparent 11px),
+		radial-gradient(circle at 44px 12px, #e4ebe8 0 6px, #5d6e69 7px 10px, transparent 11px);
+}
+
+@keyframes ddl-led {
+	50% { opacity: .35; }
+}
+
+.ddl-scr {
+	border-radius: 18px;
+	background:
+		repeating-linear-gradient(0deg, #2fd28a0d 0 2px, transparent 2px 30px),
+		repeating-linear-gradient(90deg, #2fd28a0d 0 2px, transparent 2px 30px),
+		radial-gradient(ellipse 80% 90% at 45% 40%, #0f2c27, #050f0d);
+	box-shadow: inset 0 0 0 4px #33433f, inset 0 8px 22px #000000d9, 0 1px 0 #ffffffb3;
+}
+
+.ddl-scr::after {
+	content: '';
+	position: absolute;
+	inset: 4px;
+	border-radius: 14px;
+	background: linear-gradient(160deg, #ffffff17 0%, #ffffff05 34%, transparent 35%);
+}
+
+/* เส้นชีพจรวาดยาวตามความคืบหน้าจริง ปลายเส้นเป็นจุดสว่างเต้นอยู่เสมอ แม้ไฟล์ค้างก็ยังเห็นว่าเครื่องทำงาน */
+.ddl-ecg {
+	overflow: visible;
+}
+
+.ddl-trace {
 	position: absolute;
 	left: 0;
 	top: 0;
-	width: 2000px;
+	width: 0;
 	height: 100%;
-	will-change: transform;
-	animation: ddl-beat 3.2s linear infinite;
+	overflow: hidden;
+	-webkit-mask-image: linear-gradient(90deg, #00000059, #000 92%);
+	mask-image: linear-gradient(90deg, #00000059, #000 92%);
+	transition: width .3s ease-out;
 }
 
-.ddl-strip svg {
+.ddl-trace svg {
 	display: block;
 	overflow: visible;
-	filter: drop-shadow(0 0 6px #4dffb8a6);
+	filter: drop-shadow(0 0 4px #4dffa080);
 }
 
-.ddl-strip path {
+.ddl-trace path {
 	fill: none;
-	stroke: #8dffd6;
-	stroke-width: 5;
+	stroke: #7cf2b0;
+	stroke-width: 4;
 	stroke-linejoin: round;
 	stroke-linecap: round;
 }
 
-@keyframes ddl-beat {
-	to { transform: translateX(-1000px); }
-}
-
-.ddl-bar {
-	border-radius: 6px;
-	background: #7fe8c42e;
-	overflow: hidden;
-}
-
-.ddl-bar i {
+.ddl-head {
 	position: absolute;
-	inset: 0;
-	border-radius: 6px;
-	background: #8dffd6;
-	box-shadow: 0 0 10px #4dffb8a6;
-	transform-origin: 0 0;
-	transform: scaleX(0);
-	transition: transform .3s ease-out;
+	left: 0;
+	top: 50%;
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	border-radius: 50%;
+	background: #e9fff3;
+	box-shadow: 0 0 8px 3px #4dffa0b3;
+	transition: left .3s ease-out, top .3s ease-out;
+	animation: ddl-head .9s ease-in-out infinite;
 }
 
-.ddl-text, .ddl-hint {
-	display: grid;
-	place-items: center;
-	text-align: center;
+@keyframes ddl-head {
+	50% { box-shadow: 0 0 14px 7px #4dffa059; }
+}
+
+.ddl-pct {
+	display: flex;
+	align-items: baseline;
+	justify-content: flex-end;
+	box-sizing: border-box;
+	padding-right: 4px;
+	border-left: 2px solid #ffffff14;
+	font-family: 'DD Num', 'DD Mitr', system-ui, sans-serif;
+	font-weight: 600;
+	color: #f0bd36;
+	text-shadow: 0 0 12px #f0bd3666;
+	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 
-.ddl-text {
+.ddl-pct b {
+	font-weight: 600;
+	font-size: 84px;
+	line-height: 96px;
+}
+
+.ddl-pct small {
+	margin-left: 4px;
 	font-size: 36px;
-	color: #e3f7ef;
-	text-shadow: 0 3px 0 #05231f;
+}
+
+.ddl-text {
+	display: flex;
+	align-items: center;
+	font-size: 24px;
+	color: #bfe3d6;
+	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
 }
 
 .ddl-hint {
-	font-size: 24px;
-	color: #9fbcb7;
-	text-shadow: 0 2px 0 #05231f;
+	display: grid;
+	place-items: center;
 	opacity: 0;
 	transition: opacity .6s ease-out;
+}
+
+.ddl-hint span {
+	padding: 4px 22px 6px;
+	border-radius: 22px;
+	background: #061312b3;
+	font-size: 24px;
+	color: #f3ead6;
+	white-space: nowrap;
 }
 
 #ddl.is-slow .ddl-hint {
@@ -203,29 +294,25 @@ body {
 .ddl-fail {
 	display: none;
 	box-sizing: border-box;
-	padding: 32px 40px;
-	border-radius: 24px;
-	border: 2px solid #7fe8c455;
-	background: #0b2826e6;
-	box-shadow: 0 12px 40px #000a;
+	padding: 20px 32px;
 	text-align: center;
 }
 
 .ddl-fail b {
 	display: block;
-	font-size: 36px;
+	font-size: 32px;
 	font-weight: 500;
-	color: #e3f7ef;
+	color: #f3ead6;
 }
 
 .ddl-fail small {
 	display: block;
-	margin-top: 16px;
+	margin-top: 12px;
 	font-family: system-ui, sans-serif;
 	font-size: 20px;
 	line-height: 1.4;
 	color: #9fbcb7;
-	max-height: 84px;
+	max-height: 56px;
 	overflow: hidden;
 	overflow-wrap: anywhere;
 	user-select: text;
@@ -238,8 +325,13 @@ body {
 	justify-content: center;
 }
 
-#ddl.is-fail :is(.ddl-ecg, .ddl-bar, .ddl-text, .ddl-hint) {
+#ddl.is-fail :is(.ddl-ecg, .ddl-pct, .ddl-text, .ddl-hint) {
 	display: none;
+}
+
+#ddl.is-fail .ddl-mon::before {
+	background: #ff6f5e;
+	box-shadow: 0 0 10px #ff6f5e;
 }
 
 /* ปุ่มเพลงหน้าโหลด มุมขวาล่าง · ยังไม่ได้แตะ = เสียงปิดอยู่ กระพริบชวนแตะ */
@@ -247,15 +339,16 @@ body {
 	position: absolute;
 	right: 16px;
 	bottom: 16px;
-	width: 48px;
-	height: 48px;
+	width: 52px;
+	height: 52px;
 	padding: 0;
-	border: 2px solid #8dffd666;
+	border: 2px solid #5a3d0c;
 	border-radius: 50%;
-	background: #061312b3;
-	color: #e3f7ef;
+	background: radial-gradient(circle at 35% 30%, #ffe9a8, #e9b949 48%, #a87a22);
+	box-shadow: inset 0 2px 0 #fff3c4, 0 4px 0 #3a2706, 0 8px 14px #00000099;
+	color: #2a1a0c;
 	cursor: pointer;
-	opacity: .55;
+	opacity: .8;
 	transition: opacity .3s ease-out;
 }
 
@@ -266,7 +359,7 @@ body {
 	margin: auto;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 2;
+	stroke-width: 2.4;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
@@ -280,7 +373,7 @@ body {
 }
 
 .ddl-snd.is-on, .ddl-snd:hover {
-	opacity: .9;
+	opacity: 1;
 }
 
 .ddl-snd.is-wait {
@@ -288,7 +381,7 @@ body {
 }
 
 @keyframes ddl-snd {
-	50% { opacity: .95; }
+	50% { opacity: 1; box-shadow: inset 0 2px 0 #fff3c4, 0 4px 0 #3a2706, 0 0 0 8px #e9b94966; }
 }
 
 #ddl.is-fail .ddl-snd {
@@ -296,7 +389,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.ddl-bob, .ddl-strip, .ddl-stage > *, .ddl-logo, .ddl-snd.is-wait {
+	.ddl-bob, .ddl-head, .ddl-mon::before, .ddl-stage > *, .ddl-logo, .ddl-snd.is-wait, #ddin {
 		animation: none;
 	}
 }
@@ -445,44 +538,95 @@ body {
 	inset: 0;
 	z-index: 15;
 	display: flex;
+	flex-direction: column;
 	justify-content: center;
 	align-items: center;
+	gap: 10px;
 	padding: 12px;
 	box-sizing: border-box;
-	background: rgba(4, 17, 15, 0.55);
+	background: rgba(4, 17, 15, 0.84);
 	font-family: 'DD Mitr', 'Noto Sans Thai', system-ui, sans-serif;
 	font-weight: 500;
 	touch-action: auto;
+	overflow: auto;
 	animation: ddl-in .4s ease-out backwards;
+}
+
+/* โลโก้อยู่เหนือคลิปบอร์ดตอนจอตั้ง อยู่ซ้ายตอนจอนอนเตี้ย ผู้เล่นเห็นชื่อเกมเสมอ */
+#ddin .in-logo {
+	display: block;
+	width: min(70vw, 340px);
+	max-height: 20vh;
+	object-fit: contain;
+	filter: drop-shadow(0 6px 12px #000a);
+}
+
+/* คลิปบอร์ดเหล็กแบบเมนู: ตัวกระดานเหล็ก ตัวหนีบด้านบน กระดาษข้างใน */
+#ddin .in-board {
+	position: relative;
+	flex: none;
+	box-sizing: border-box;
+	width: min(94vw, 540px);
+	padding: 20px 10px 10px;
+	border-radius: 20px;
+	background: linear-gradient(180deg, #e4ebe8 0%, #c0ccc8 50%, #93a59f 100%);
+	box-shadow: inset 0 2px 0 #ffffffcc, inset 0 -4px 0 #74857f, 0 6px 0 #0e1f1c, 0 14px 30px #000000a6;
+}
+
+#ddin .in-clip {
+	position: absolute;
+	left: 50%;
+	top: -8px;
+	width: 44%;
+	height: 26px;
+	transform: translateX(-50%);
+	border-radius: 8px;
+	background:
+		radial-gradient(circle at 16px 13px, #f1f5f3 0 4px, #5d6e69 5px 6px, transparent 7px),
+		radial-gradient(circle at calc(100% - 16px) 13px, #f1f5f3 0 4px, #5d6e69 5px 6px, transparent 7px),
+		linear-gradient(180deg, #f6f9f8, #aab9b4 60%, #7c8f89);
+	box-shadow: inset 0 1px 0 #fff, 0 4px 0 #4f605b, 0 6px 8px #0006;
+	z-index: 1;
 }
 
 #ddin .in-card {
 	box-sizing: border-box;
-	width: min(94vw, 520px);
-	max-height: 100%;
+	max-height: calc(100vh - 60px);
 	overflow: auto;
-	padding: 18px 20px 16px;
-	border-radius: 18px;
-	background: #fbf6ea;
-	color: #24403c;
-	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+	padding: 0 0 14px;
+	border-radius: 6px;
+	background: #fffaf0;
+	color: #15302d;
+	box-shadow: 0 2px 0 #0002;
 }
 
 #ddin h2 {
-	margin: 0 0 6px;
+	margin: 0 0 10px;
+	padding: 16px 18px 8px;
+	border-bottom: 3px solid #4f9e98;
+	background: linear-gradient(180deg, #fffaf0 0 10px, #8cc9c3 10px);
 	font-size: 22px;
 	font-weight: 500;
+	line-height: 1.25;
 }
 
 #ddin .in-lead {
-	margin: 0 0 10px;
+	margin: 0 18px 10px;
 	font-size: 16px;
 	line-height: 1.45;
-	color: #5d6b68;
+	color: #4c5d59;
+}
+
+#ddin .in-steps {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	margin: 0 18px 10px;
 }
 
 #ddin ol {
-	margin: 0 0 12px;
+	flex: 1;
+	margin: 0;
 	padding: 0;
 	list-style: none;
 	counter-reset: st;
@@ -491,8 +635,9 @@ body {
 #ddin li {
 	position: relative;
 	margin: 0 0 8px;
-	padding: 2px 0 0 38px;
-	min-height: 28px;
+	padding: 2px 0 6px 36px;
+	min-height: 26px;
+	border-bottom: 2px solid #15302d1f;
 	font-size: 17px;
 	line-height: 1.45;
 	counter-increment: st;
@@ -502,20 +647,24 @@ body {
 	content: counter(st);
 	position: absolute;
 	left: 0;
-	top: 0;
-	width: 28px;
-	height: 28px;
-	border-radius: 14px;
-	background: #2f8f83;
-	color: #fff;
-	font-size: 16px;
-	line-height: 28px;
+	top: 2px;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	border: 2px solid #15302d;
+	border-radius: 4px;
+	font-family: 'DD Num', 'DD Mitr', system-ui, sans-serif;
+	font-weight: 600;
+	font-size: 15px;
+	line-height: 20px;
 	text-align: center;
 }
 
+/* คำที่ต้องหาในเมนูเบราว์เซอร์: ปากกาเน้นข้อความสีเหลือง ไม่ใช้แดงที่ชนกับปุ่ม */
 #ddin li b {
 	font-weight: 500;
-	color: #c2533f;
+	background: linear-gradient(180deg, transparent 52%, #ffd34dbf 52%, #ffd34dbf 92%, transparent 92%);
+	padding: 0 2px;
 }
 
 #ddin .in-ic {
@@ -525,7 +674,8 @@ body {
 	margin: 0 2px;
 	vertical-align: -7px;
 	border-radius: 6px;
-	background: #e8e0cc;
+	background: #efe6cf;
+	box-shadow: inset 0 0 0 1.5px #15302d33;
 }
 
 #ddin .in-ic svg {
@@ -533,45 +683,90 @@ body {
 	width: 26px;
 	height: 26px;
 	fill: none;
-	stroke: #2a6fdb;
+	stroke: #15302d;
 	stroke-width: 2;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 
 #ddin .in-ic svg .f {
-	fill: #24403c;
+	fill: #15302d;
 	stroke: none;
+}
+
+/* มือถือจิ๋ววาดเส้นหมึก วงปากกาแดงบอกตำแหน่งปุ่มที่ต้องแตะ */
+#ddin .in-phone {
+	flex: none;
+	width: 76px;
+	height: auto;
+	margin-top: 2px;
+}
+
+#ddin .in-phone .ring {
+	fill: none;
+	stroke: #e0453a;
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-dasharray: 90;
+	stroke-dashoffset: 90;
+	animation: in-ring .6s .5s ease-out forwards;
+}
+
+@keyframes in-ring {
+	to { stroke-dashoffset: 0; }
+}
+
+/* ปุ่มแบบปุ่มชุดกลางของเกม ขอบทองเหลือง คอรัลคือทางหลัก ครีมคือทางรอง */
+#ddin .in-big, #ddin .in-play {
+	box-sizing: border-box;
+	border: 3px solid #b8862b;
+	border-radius: 14px;
+	font: inherit;
+	cursor: pointer;
+	box-shadow: inset 0 2px 0 #ffffff80, 0 4px 0 #7a5414;
+}
+
+#ddin .in-bigs {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0 18px 12px;
 }
 
 #ddin .in-big {
 	display: block;
 	width: 100%;
 	height: 52px;
-	margin: 0 0 12px;
-	border: 0;
-	border-radius: 26px;
-	background: #2f8f83;
+	background: linear-gradient(180deg, #ff8a7a, #e0614a);
 	color: #fff;
-	font: inherit;
 	font-size: 20px;
-	cursor: pointer;
+	text-shadow: 0 1px 0 #a8382a;
+}
+
+#ddin .in-big + .in-big {
+	background: linear-gradient(180deg, #fffaf0, #efe4c8);
+	color: #15302d;
+	text-shadow: none;
 }
 
 #ddin .in-note {
-	margin: 0 0 10px;
+	margin: 0 18px 10px;
 	font-size: 15px;
 	color: #2f8f83;
 	min-height: 0;
+}
+
+#ddin .in-note:empty {
+	display: none;
 }
 
 #ddin .in-load {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	margin: 4px 0 12px;
+	margin: 0 18px 12px;
 	font-size: 15px;
-	color: #5d6b68;
+	color: #4c5d59;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -582,17 +777,18 @@ body {
 #ddin .in-bar {
 	position: relative;
 	flex: 1;
-	height: 8px;
-	border-radius: 4px;
-	background: #e8e0cc;
+	height: 10px;
+	border-radius: 5px;
+	background: #efe6cf;
+	box-shadow: inset 0 0 0 1.5px #15302d33;
 	overflow: hidden;
 }
 
 #ddin .in-bar i {
 	position: absolute;
 	inset: 0;
-	border-radius: 4px;
-	background: #2f8f83;
+	border-radius: 5px;
+	background: #2fb47c;
 	transform-origin: 0 0;
 	transform: scaleX(0);
 	transition: transform .3s ease-out;
@@ -603,31 +799,90 @@ body {
 	gap: 10px;
 	align-items: center;
 	justify-content: space-between;
-}
-
-#ddin .in-row button {
-	height: 48px;
-	padding: 0 18px;
-	border: 0;
-	border-radius: 24px;
-	font: inherit;
-	font-size: 17px;
-	cursor: pointer;
+	margin: 0 18px;
 }
 
 #ddin .in-never {
-	background: none;
-	color: #8a8f86;
+	height: 44px;
 	padding: 0 4px;
+	border: 0;
+	background: none;
+	color: #6b7773;
+	font: inherit;
+	font-size: 16px;
+	text-decoration: underline;
+	text-decoration-color: #6b777366;
+	text-underline-offset: 4px;
+	cursor: pointer;
 }
 
 #ddin .in-play {
-	background: #e0614a;
-	color: #fff;
+	height: 48px;
+	padding: 0 20px;
+	background: linear-gradient(180deg, #fffaf0, #efe4c8);
+	color: #15302d;
+	font-size: 17px;
 }
 
-#ddin .in-ready .in-play {
-	box-shadow: 0 0 0 4px #e0614a44;
+#ddin.in-ready .in-play {
+	animation: in-ready 1.4s ease-in-out infinite;
+}
+
+@keyframes in-ready {
+	50% { box-shadow: inset 0 2px 0 #ffffff80, 0 4px 0 #7a5414, 0 0 0 6px #e9b94966; }
+}
+
+/* จอนอนเตี้ยแบบมือถือแนวนอน: โลโก้ซ้าย คลิปบอร์ดขวา ตัวหนังสือแน่นขึ้นให้พอดีจอ */
+@media (orientation: landscape) and (max-height: 560px) {
+	#ddin {
+		flex-direction: row;
+		gap: 20px;
+	}
+	#ddin .in-logo {
+		width: min(30vw, 280px);
+		max-height: 60vh;
+	}
+	#ddin .in-board {
+		width: min(64vw, 540px);
+		padding-top: 16px;
+	}
+	#ddin .in-card {
+		max-height: calc(100vh - 44px);
+		padding-bottom: 10px;
+	}
+	#ddin h2 {
+		margin-bottom: 6px;
+		padding: 10px 16px 6px;
+		font-size: 19px;
+	}
+	#ddin .in-lead {
+		margin-bottom: 6px;
+		font-size: 14px;
+		line-height: 1.35;
+	}
+	#ddin li {
+		margin-bottom: 4px;
+		padding-bottom: 3px;
+		font-size: 15px;
+		line-height: 1.35;
+	}
+	#ddin .in-phone {
+		width: 56px;
+	}
+	#ddin .in-load {
+		margin-bottom: 8px;
+	}
+	#ddin .in-bigs {
+		flex-direction: row;
+		margin-bottom: 8px;
+	}
+	#ddin .in-big {
+		height: 44px;
+		font-size: 18px;
+	}
+	#ddin .in-play, #ddin .in-never {
+		height: 42px;
+	}
 }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
@@ -648,10 +903,12 @@ body {
 			<div class="ddl-fade">
 				<div class="ddl-bg"></div>
 				<div class="ddl-stage">
-					<div class="ddl-ecg" data-box="ecg"><div class="ddl-strip"></div></div>
-					<div class="ddl-bar" data-box="bar"><i></i></div>
+					<div class="ddl-mon" data-box="mon"></div>
+					<div class="ddl-scr" data-box="scr"></div>
+					<div class="ddl-ecg" data-box="ecg"><div class="ddl-trace"></div><i class="ddl-head"></i></div>
+					<p class="ddl-pct" data-box="pct"><b>0</b><small>%</small></p>
 					<p class="ddl-text" data-box="text"></p>
-					<p class="ddl-hint" data-box="hint"></p>
+					<p class="ddl-hint" data-box="hint"><span></span></p>
 					<div class="ddl-fail" data-box="fail"><b></b><small></small></div>
 				</div>
 				<button type="button" class="ddl-snd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="off" d="M16.5 9.5l5 5m0-5l-5 5"/><path class="on" d="M16 9a4 4 0 0 1 0 6m2.8-8.8a8 8 0 0 1 0 11.6"/></svg></button>
@@ -661,7 +918,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":98375136,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":98376016,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // มือถือจอละเอียด 3 เท่า เช่น iPhone Plus: วาดที่ 2 เท่าพอ ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
 // Safari ปิดแท็บที่ใช้หน่วยความจำเกินแล้วโหลดหน้าใหม่ docs/WEB_PERF.md ใส่ ?dpr=full ไม่จำกัด
@@ -689,6 +946,16 @@ const guide = (function () {
 	const TH = /^th\b/i.test(navigator.language || '');
 	const SHARE = '<span class="in-ic"><svg viewBox="0 0 26 26"><path d="M13 4v12M8.5 8.5 13 4l4.5 4.5M9 11.5H7v10h12v-10h-2"/></svg></span>';
 	const DOTS = '<span class="in-ic"><svg viewBox="0 0 26 26"><circle class="f" cx="13" cy="6.5" r="2"/><circle class="f" cx="13" cy="13" r="2"/><circle class="f" cx="13" cy="19.5" r="2"/></svg></span>';
+	// มือถือจิ๋ว: iPhone วงปุ่มแชร์ที่แถบล่าง Android กับแอปแชทวงปุ่มจุดสามจุดมุมขวาบน
+	function phone(bottom) {
+		const ink = 'fill="none" stroke="#15302d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+		const dots = (x, y) => [-5, 0, 5].map((d) => `<circle cx="${x}" cy="${y + d}" r="1.7" fill="#15302d"/>`).join('');
+		const lines = [44, 56, 68, 80].map((y, i) => `<rect x="16" y="${bottom ? y - 10 : y}" width="${i % 2 ? 34 : 48}" height="5" rx="2.5" fill="#b9d6cf"/>`).join('');
+		const bar = bottom
+			? `<rect x="9" y="100" width="62" height="28" fill="#efe6cf"/><path d="M30 115v-11m-4.5 4.5 4.5-4.5 4.5 4.5M25 110h-2v11h14v-11h-2" ${ink} stroke-width="2"/>${dots(56, 113)}<path class="ring" d="M19 106c5-8 20-7 23 1 3 9-5 15-13 14-8-1-12-8-9-14"/>`
+			: `<rect x="9" y="14" width="62" height="20" fill="#efe6cf"/><rect x="15" y="21" width="36" height="6" rx="3" fill="#fffaf0"/>${dots(62, 24)}<path class="ring" d="M56 15c5-3 13 0 13 8 0 8-8 12-13 9-5-3-5-12 1-15"/>`;
+		return `<svg class="in-phone" viewBox="0 0 80 140" aria-hidden="true"><rect x="3" y="3" width="74" height="134" rx="13" fill="#fffaf0" ${ink} stroke-width="3"/><rect x="9" y="12" width="62" height="116" rx="4" fill="#dfeee9"/>${lines}${bar}</svg>`;
+	}
 	const S = TH ? {
 		title: 'เล่นเต็มจอแบบแอป',
 		lead: 'เพิ่ม Doctor Dice ลงหน้าจอโฮม แล้วเปิดเกมจากไอคอน จะได้เล่นเต็มจอ ไม่มีแถบเบราว์เซอร์บัง',
@@ -752,13 +1019,13 @@ const guide = (function () {
 		const steps = inapp ? S.inSteps : (ios ? S.ios : S.android);
 		let html = `<h2>${inapp ? S.inTitle : S.title}</h2><p class="in-lead">${inapp ? S.inLead : S.lead}</p>`;
 		if (!inapp && android && prompt) {
-			html += `<button type="button" class="in-big in-install">${S.install}</button>`;
+			html += `<div class="in-bigs"><button type="button" class="in-big in-install">${S.install}</button></div>`;
 		} else {
-			html += '<ol>' + steps.map((t) => `<li>${t}</li>`).join('') + '</ol>';
+			html += '<div class="in-steps"><ol>' + steps.map((t) => `<li>${t}</li>`).join('') + '</ol>' + phone(ios && !inapp) + '</div>';
 		}
 		if (inapp) {
-			html += (line ? `<button type="button" class="in-big in-open">${S.open}</button>` : '')
-				+ `<button type="button" class="in-big in-copy">${S.copy}</button>`;
+			html += '<div class="in-bigs">' + (line ? `<button type="button" class="in-big in-open">${S.open}</button>` : '')
+				+ `<button type="button" class="in-big in-copy">${S.copy}</button></div>`;
 		}
 		html += '<p class="in-note"></p><div class="in-load"><div class="in-bar"><i></i></div><span></span></div>'
 			+ `<div class="in-row"><button type="button" class="in-never">${S.never}</button><button type="button" class="in-play">${S.play}</button></div>`;
@@ -837,7 +1104,7 @@ const guide = (function () {
 			}
 			box = document.createElement('div');
 			box.id = 'ddin';
-			box.innerHTML = '<div class="in-card" role="dialog" aria-modal="true"></div>';
+			box.innerHTML = '<img class="in-logo" src="loader-logo.webp" alt="Doctor Dice"><div class="in-board"><i class="in-clip"></i><div class="in-card" role="dialog" aria-modal="true"></div></div>';
 			['keydown', 'keyup', 'keypress'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation()));
 			document.body.appendChild(box);
 			render();
@@ -856,13 +1123,12 @@ const guide = (function () {
 }());
 
 (function () {
-	const L = {"boot":{"_note":"2026-11-21 หน้าโหลดเว็บ (DECISIONS \"grilling หน้าโหลดเว็บ\") อยู่ใน web/shell.html tools/web.sh ฝังกลุ่มนี้ลง index.html พื้น = ฉากเมนูเบลอวางแบบ menu.art_offset_x logo = โลโก้กลางจอ เลื่อนไปจอดที่ menu.logo ตอนเสร็จ ecg = เส้นชีพจรเลื่อนวนด้วย CSS ไม่บอกความคืบหน้า bar = แถบความคืบหน้า text = กำลังดาวน์โหลด หรือ กำลังเตรียมห้องตรวจ hint = บรรทัดเล็กหลังรอเกิน 4 วินาที fail = กล่องเปิดเกมไม่ได้","_bg":"2026-11-24 พื้นหน้าโหลด web/loader-bg.webp จาก tools/make_loader_bg.gd = ทางเดินเมนูกว้าง 2640 เบลอ วางที่ x -360 ของเวที 1920 ตรงกับ HallRun บนจอกว้างสุด","bg":[-360,0,2640,1080],"logo":[610,200,700,350],"ecg":[560,590,800,120],"bar":[660,736,600,12],"text":[560,774,800,60],"hint":[460,846,1000,40],"fail":[510,620,900,230]},"art":[-360,2640,1080]};
+	const L = {"boot":{"_note":"2026-11-21 หน้าโหลดเว็บ (DECISIONS \"grilling หน้าโหลดเว็บ\") อยู่ใน web/shell.html tools/web.sh ฝังกลุ่มนี้ลง index.html พื้น = ฉากเมนูเบลอวางแบบ menu.art_offset_x logo = โลโก้กลางจอ เลื่อนไปจอดที่ menu.logo ตอนเสร็จ ecg = เส้นชีพจรเลื่อนวนด้วย CSS ไม่บอกความคืบหน้า bar = แถบความคืบหน้า text = กำลังดาวน์โหลด หรือ กำลังเตรียมห้องตรวจ hint = บรรทัดเล็กหลังรอเกิน 4 วินาที fail = กล่องเปิดเกมไม่ได้","_bg":"2026-11-24 พื้นหน้าโหลด web/loader-bg.webp จาก tools/make_loader_bg.gd = ทางเดินเมนูกว้าง 2640 เบลอ วางที่ x -360 ของเวที 1920 ตรงกับ HallRun บนจอกว้างสุด","bg":[-360,0,2640,1080],"_mon":"2026-12-21 หน้าโหลดเป็นจอมอนิเตอร์ข้างเตียง DECISIONS \"หน้าโหลดจอมอนิเตอร์กับการ์ดติดตั้งคลิปบอร์ด\" mon = ตัวเครื่องเหล็ก scr = จอดำในเครื่อง ecg = เส้นชีพจรที่วาดไปตามความคืบหน้าจริง pct = ตัวเลขเปอร์เซ็นต์แบบ LED text = บรรทัดสถานะในจอ hint = บรรทัดใต้เครื่องหลังรอเกิน 4 วินาที fail = ข้อความเปิดเกมไม่ได้ขึ้นในจอแทนเส้น","logo":[610,190,700,350],"mon":[590,566,740,240],"scr":[616,590,688,182],"ecg":[636,602,456,116],"pct":[1100,610,184,96],"text":[636,724,648,40],"hint":[460,838,1000,44],"fail":[616,590,688,182]},"art":[-360,2640,1080]};
 	const root = document.getElementById('ddl');
 	const bg = root.querySelector('.ddl-bg');
 	const stage = root.querySelector('.ddl-stage');
 	const logo = root.querySelector('.ddl-logo');
 	const bob = root.querySelector('.ddl-bob');
-	const bar = root.querySelector('.ddl-bar i');
 	const text = root.querySelector('.ddl-text');
 	const canvas = document.getElementById('canvas');
 	const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -871,21 +1137,21 @@ const guide = (function () {
 	const TH = /^th\b/i.test(navigator.language || '');
 	const S = TH ? {
 		dl: (a, b) => `กำลังดาวน์โหลด ${a} จาก ${b} MB`,
-		prep: (p) => `กำลังเตรียมห้องตรวจ ${p}%`,
+		prep: () => 'กำลังเตรียมห้องตรวจ',
 		hint: 'เปิดครั้งแรกใช้เวลานานหน่อย ครั้งต่อไปจะเร็วขึ้น',
 		fail: 'เปิดเกมไม่ได้ ลองรีเฟรชหน้าอีกครั้ง',
 		on: 'เปิดเพลง',
 		off: 'ปิดเพลง',
 	} : {
 		dl: (a, b) => `Downloading ${a} of ${b} MB`,
-		prep: (p) => `Preparing the exam room ${p}%`,
+		prep: () => 'Preparing the exam room',
 		hint: 'The first launch takes a while. Next time will be faster.',
 		fail: 'The game could not start. Try refreshing the page.',
 		on: 'Music on',
 		off: 'Music off',
 	};
 	document.documentElement.lang = TH ? 'th' : 'en';
-	root.querySelector('.ddl-hint').textContent = S.hint;
+	root.querySelector('.ddl-hint span').textContent = S.hint;
 	root.querySelector('.ddl-fail b').textContent = S.fail;
 
 	// กล่องตามกลุ่ม boot · โลโก้อยู่นอกชั้นที่จาง ให้เลื่อนไปจอดได้โดยไม่จางตาม
@@ -894,12 +1160,30 @@ const guide = (function () {
 		Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
 	}
 
-	// เส้นชีพจร 8 ครั้ง กว้าง 2000 เลื่อนวนทีละ 1000 = 4 ครั้งต่อรอบ
-	const ecgH = L.boot.ecg[3], mid = ecgH / 2;
-	const beat = (x) => [[60, 0], [80, -8], [96, 0], [120, 0], [132, 10], [146, -52], [160, 32], [172, 0], [200, 0], [220, -12], [240, 0]]
-		.map(([dx, dy]) => `L${x + dx} ${mid + dy}`).join(' ');
-	const d = `M0 ${mid} ${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => beat(k * 250)).join(' ')} L2000 ${mid}`;
-	root.querySelector('.ddl-strip').innerHTML = `<svg width="2000" height="${ecgH}" viewBox="0 0 2000 ${ecgH}" aria-hidden="true"><path d="${d}"/></svg>`;
+	// เส้นชีพจรเต็มจอ 3 ครั้ง ซ่อนส่วนที่ยังไม่ถึงไว้ แล้วเผยตามความคืบหน้า จุดปลายเส้นวางบนเส้นพอดี
+	const [, , ecgW, ecgH] = L.boot.ecg;
+	const mid = ecgH / 2, per = ecgW / 3, f = per / 250;
+	const pts = [[0, mid]];
+	for (let n = 0; n < 3; n++) {
+		for (const [dx, dy] of [[60, 0], [80, -8], [96, 0], [120, 0], [132, 10], [146, -52], [160, 32], [172, 0], [200, 0], [220, -12], [240, 0]]) {
+			pts.push([n * per + dx * f, mid + dy * ecgH / 120]);
+		}
+	}
+	pts.push([ecgW, mid]);
+	const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+	const trace = root.querySelector('.ddl-trace');
+	const head = root.querySelector('.ddl-head');
+	const pct = root.querySelector('.ddl-pct b');
+	trace.innerHTML = `<svg width="${ecgW}" height="${ecgH}" viewBox="0 0 ${ecgW} ${ecgH}" aria-hidden="true"><path d="${d}"/></svg>`;
+	const yAt = (x) => {
+		for (let i = 1; i < pts.length; i++) {
+			const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+			if (x <= x1) {
+				return x1 > x0 ? y0 + (y1 - y0) * (x - x0) / (x1 - x0) : y1;
+			}
+		}
+		return mid;
+	};
 
 	// เวที 1920x1080 ย่อพอดีจอแล้ววางกลาง แบบเดียวกับเกม · ฉากเบลอวางตาม boot.bg
 	function fit() {
@@ -1040,7 +1324,10 @@ const guide = (function () {
 	let phase = 'dl';
 	let lastCall = 0;
 	const setBar = (k) => {
-		bar.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`;
+		const v = Math.max(0, Math.min(1, k));
+		trace.style.width = v * ecgW + 'px';
+		Object.assign(head.style, { left: v * ecgW + 'px', top: yAt(v * ecgW) + 'px' });
+		pct.textContent = Math.floor(v * 100);
 		guide.progress(k);
 	};
 	const showDl = (cur, tot) => {
@@ -1052,13 +1339,13 @@ const guide = (function () {
 		if (phase === 'dl') {
 			phase = 'prep';
 		}
-		text.textContent = S.prep(Math.floor(p * 100));
+		text.textContent = S.prep();
 		setBar(DL + (1 - DL) * p);
 	};
 	if (total > 0) {
 		showDl(0, total);
 	} else {
-		text.textContent = S.prep(0);
+		text.textContent = S.prep();
 	}
 	const slow = setTimeout(() => root.classList.add('is-slow'), 4000);
 
