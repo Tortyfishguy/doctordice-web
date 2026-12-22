@@ -48,9 +48,17 @@ jobs:
             exit 0
           fi
 
-          # Commit messages to announce. A manual run re-announces the latest build.
+          # Commit messages to announce. A manual run re-announces the latest
+          # build, skipping commits that only change files under .github/.
           if [ "$EVENT" = "workflow_dispatch" ] || [ "$COMMITS_JSON" = "null" ]; then
-            gh api "repos/$REPO/commits/$SHA" --jq '[{message: .commit.message}]' > commits.json
+            for c in $(gh api "repos/$REPO/commits?sha=$SHA&per_page=15" --jq '.[].sha'); do
+              if gh api "repos/$REPO/commits/$c" --jq '[.files[].filename | select(startswith(".github/") | not)] | length > 0' | grep -q true; then
+                gh api "repos/$REPO/commits/$c" --jq '[{message: .commit.message}]' > commits.json
+                SHA=$c
+                break
+              fi
+            done
+            [ -s commits.json ] || { echo "::notice::No build commit found, nothing posted."; exit 0; }
           else
             printf '%s' "$COMMITS_JSON" > commits.json
           fi
