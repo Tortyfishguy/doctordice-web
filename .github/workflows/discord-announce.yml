@@ -66,7 +66,11 @@ jobs:
             done
             [ -s commits.json ] || { echo "::notice::No build commit found, nothing posted."; exit 0; }
           else
-            printf '%s' "$COMMITS_JSON" > commits.json
+            # The push event in Actions carries no file lists, so ask the API for
+            # each commit; without them the picture always falls back to the cover.
+            for c in $(jq -r '.[].id' <<< "$COMMITS_JSON"); do
+              gh api "repos/$REPO/commits/$c" --jq '{message: .commit.message, added: [.files[] | select(.status != "removed") | .filename], modified: []}'
+            done | jq -s . > commits.json
           fi
 
           if jq -e 'map(.message) | any(test("\\[no-announce\\]"))' commits.json > /dev/null; then
