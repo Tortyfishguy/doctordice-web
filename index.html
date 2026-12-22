@@ -918,7 +918,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":98376320,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":80670304,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // มือถือจอละเอียด 3 เท่า เช่น iPhone Plus: วาดที่ 2 เท่าพอ ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
 // Safari ปิดแท็บที่ใช้หน่วยความจำเกินแล้วโหลดหน้าใหม่ docs/WEB_PERF.md ใส่ ?dpr=full ไม่จำกัด
@@ -1421,36 +1421,40 @@ const guide = (function () {
 		root.classList.add('is-fail');
 		root.setAttribute('aria-busy', 'false');
 	}
-	// ไฟล์ทีหลัง index.late.pck: เพลงนอกจากเพลงเมนูกับคลิปฉากจบ tools/web.sh · ไม่ต้องรอก่อนเข้าเกม
-	// เริ่มดาวน์โหลดหลังเกมเริ่ม คัดลอกลงระบบไฟล์ของเกมหลังหน้าโหลดหาย กันกระตุกตอนอุ่น shader · Sound._late_tick เปิดเอง
-	const LATE = 'index.late.pck';
-	let lateBuf = null;
-	let lateCopied = false;
+	// ไฟล์ทีหลัง tools/web.sh ไม่ต้องรอก่อนเข้าเกม: index.late.pck เพลงนอกจากเพลงเมนู แล้วจึง index.clips.pck คลิปวิดีโอ โหลดทีละไฟล์ตามลำดับ
+	// เริ่มดาวน์โหลดหลังเกมเริ่ม คัดลอกลงระบบไฟล์ของเกมหลังหน้าโหลดหาย กันกระตุกตอนอุ่น shader ให้ Sound._late_tick เปิดเอง
+	const LATE = ['index.late.pck', 'index.clips.pck'];
+	const lateBufs = [];
 	function lateCopy() {
-		if (lateBuf === null || lateCopied || !finished) {
+		while (finished && lateBufs.length > 0) {
+			const [name, buf] = lateBufs.shift();
+			try {
+				engine.copyToFS('/' + name, buf);
+			} catch (e) {
+				console.warn(name, e);
+			}
+		}
+	}
+	function lateLoad(i, n) {
+		const name = LATE[i];
+		if (name === undefined) {
 			return;
 		}
-		lateCopied = true;
-		try {
-			engine.copyToFS('/' + LATE, lateBuf);
-		} catch (e) {
-			console.warn(LATE, e);
-		}
-		lateBuf = null;
-	}
-	function lateLoad(n) {
-		fetch(LATE).then((r) => {
+		fetch(name).then((r) => {
 			if (!r.ok) {
 				throw new Error(`HTTP ${r.status}`);
 			}
 			return r.arrayBuffer();
 		}).then((b) => {
-			lateBuf = b;
+			lateBufs.push([name, b]);
 			lateCopy();
+			lateLoad(i + 1, 0);
 		}).catch((e) => {
-			console.warn(LATE, e);
+			console.warn(name, e);
 			if (n < 4) {
-				setTimeout(() => lateLoad(n + 1), 3000 * (n + 1));
+				setTimeout(() => lateLoad(i, n + 1), 3000 * (n + 1));
+			} else {
+				lateLoad(i + 1, 0);
 			}
 		});
 	}
@@ -1520,7 +1524,7 @@ const guide = (function () {
 				showPrep(0);
 			}
 			phase = 'run';
-			lateLoad(0);
+			lateLoad(0, 0);
 			// กันเกมไม่ติดต่อหน้าโหลดเลย: เงียบเกิน 30 วินาทีหลังเริ่มเกม = จางหน้าโหลดออกเอง
 			lastCall = performance.now();
 			const watch = setInterval(() => {
