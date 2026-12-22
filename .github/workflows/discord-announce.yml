@@ -9,6 +9,10 @@
 #   EN: Doctor cards now stack in a neat pile
 #   TH: การ์ดแพทย์เรียงซ้อนเป็นกองให้ดูง่ายขึ้น
 # Add [no-announce] anywhere in a commit message to keep that push quiet.
+#
+# Picture: announce/cover.jpg by default. To show a screenshot of this build
+# instead, add a .jpg, .png or .webp under announce/ in the deploy commit
+# (for example announce/2026-12-22-card-stack.jpg); the newest one is used.
 name: Discord announce
 
 on:
@@ -40,6 +44,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           COMMITS_JSON: ${{ toJSON(github.event.commits) }}
           PLAY_URL: https://tortyfishguy.github.io/doctordice-web/play/
+          SITE_URL: https://tortyfishguy.github.io/doctordice-web/
         run: |
           set -euo pipefail
 
@@ -49,11 +54,12 @@ jobs:
           fi
 
           # Commit messages to announce. A manual run re-announces the latest
-          # build, skipping commits that only change files under .github/.
+          # build, skipping commits that only change files under .github/
+          # and commits marked [no-announce].
           if [ "$EVENT" = "workflow_dispatch" ] || [ "$COMMITS_JSON" = "null" ]; then
             for c in $(gh api "repos/$REPO/commits?sha=$SHA&per_page=15" --jq '.[].sha'); do
-              if gh api "repos/$REPO/commits/$c" --jq '[.files[].filename | select(startswith(".github/") | not)] | length > 0' | grep -q true; then
-                gh api "repos/$REPO/commits/$c" --jq '[{message: .commit.message}]' > commits.json
+              if gh api "repos/$REPO/commits/$c" --jq '([.files[].filename | select(startswith(".github/") | not)] | length > 0) and (.commit.message | test("\\[no-announce\\]") | not)' | grep -q true; then
+                gh api "repos/$REPO/commits/$c" --jq '[{message: .commit.message, added: [.files[].filename], modified: []}]' > commits.json
                 SHA=$c
                 break
               fi
@@ -103,7 +109,13 @@ jobs:
             lines=$'• Small fixes and improvements\n  ปรับปรุงและแก้ไขเล็กน้อย'
           fi
 
-          jq -n --arg lines "$lines" --arg url "$PLAY_URL" '{
+          # Picture: newest image added under announce/ in these commits, else the cover.
+          img=$(jq -r '[ .[] | ((.added // []) + (.modified // []))[]
+                         | select(test("^announce/[A-Za-z0-9._-]+\\.(jpe?g|png|webp)$"; "i")) ] | last // "announce/cover.jpg"' commits.json)
+          img_url="${SITE_URL}${img}?v=${SHA:0:7}"
+          echo "Picture: $img_url"
+
+          jq -n --arg lines "$lines" --arg url "$PLAY_URL" --arg img "$img_url" '{
             username: "Doctor Dice",
             allowed_mentions: { parse: [] },
             embeds: [{
@@ -113,6 +125,7 @@ jobs:
               description: ("**What'"'"'s new | มีอะไรใหม่**\n" + $lines
                 + "\n\n▶ **Play now | เล่นเลย:** " + $url
                 + "\n\nStill seeing the old version? Refresh the page or reopen the app.\nถ้ายังเห็นเวอร์ชันเก่า ลองรีเฟรชหน้าเว็บ หรือปิดแอปแล้วเปิดใหม่")[0:4000],
+              image: { url: $img },
               timestamp: (now | todate)
             }]
           }' > payload.json
