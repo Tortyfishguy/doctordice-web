@@ -1,0 +1,118 @@
+# Posts a short update message to the Doctor Dice Discord (#announcements)
+# every time a new build is pushed to main and GitHub Pages has put it live.
+#
+# Needs one repository secret: DISCORD_WEBHOOK (the webhook URL from Discord).
+# Without it, the job does nothing.
+#
+# The update lines come from the deploy commit messages. To give players a
+# proper bilingual note, add two lines to the commit message body:
+#   EN: Doctor cards now stack in a neat pile
+#   TH: การ์ดแพทย์เรียงซ้อนเป็นกองให้ดูง่ายขึ้น
+# Add [no-announce] anywhere in a commit message to keep that push quiet.
+name: Discord announce
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - ".github/**"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: discord-announce
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Wait for GitHub Pages, then post to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          COMMITS_JSON: ${{ toJSON(github.event.commits) }}
+          PLAY_URL: https://tortyfishguy.github.io/doctordice-web/play/
+        run: |
+          set -euo pipefail
+
+          if [ -z "${WEBHOOK:-}" ]; then
+            echo "::notice::DISCORD_WEBHOOK secret is not set, nothing posted."
+            exit 0
+          fi
+
+          # Commit messages to announce. A manual run re-announces the latest build.
+          if [ "$EVENT" = "workflow_dispatch" ] || [ "$COMMITS_JSON" = "null" ]; then
+            gh api "repos/$REPO/commits/$SHA" --jq '[{message: .commit.message}]' > commits.json
+          else
+            printf '%s' "$COMMITS_JSON" > commits.json
+          fi
+
+          if jq -e 'map(.message) | any(test("\\[no-announce\\]"))' commits.json > /dev/null; then
+            echo "::notice::[no-announce] found, nothing posted."
+            exit 0
+          fi
+
+          # Wait until Pages has published this commit (up to about 15 minutes).
+          for i in $(seq 1 60); do
+            state=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=20" \
+              --jq '[.workflow_runs[] | select(.name == "pages build and deployment")][0] | "\(.status) \(.conclusion)"' 2>/dev/null || echo "unknown")
+            echo "Pages: $state"
+            case "$state" in
+              "completed success") break ;;
+              "completed "*) echo "::warning::Pages deploy did not succeed ($state), nothing posted."; exit 0 ;;
+            esac
+            sleep 15
+          done
+
+          # One line per commit: EN:/TH: lines from the body if present,
+          # otherwise the subject line with the build bookkeeping trimmed off.
+          lines=$(jq -r '
+            def clean:
+              sub("^Deploy doctordice-godot [0-9a-f]+: ?"; "")
+              | sub("^web: ?"; "")
+              | sub("; playtest at root, normal build in play/?$"; "")
+              | sub("^build เว็บจาก doctordice-godot [0-9a-f]+$"; "")
+              | sub(" +[0-9a-f]{7,40}$"; "")
+              | gsub("@"; "@\u200b")
+              | .[0:300];
+            [ .[] | .message | split("\n") as $l
+              | ([ $l[] | select(test("^EN: ")) | sub("^EN: "; "") ][0]) as $en
+              | ([ $l[] | select(test("^TH: ")) | sub("^TH: "; "") ][0]) as $th
+              | if $en or $th then ([ $en, $th ] | map(select(. != null) | clean) | join("\n  "))
+                else ($l[0] | clean) end
+              | select(length > 0) ]
+            | .[-6:] | map("• " + .) | join("\n")' commits.json)
+
+          if [ -z "$lines" ]; then
+            lines=$'• Small fixes and improvements\n  ปรับปรุงและแก้ไขเล็กน้อย'
+          fi
+
+          jq -n --arg lines "$lines" --arg url "$PLAY_URL" '{
+            username: "Doctor Dice",
+            allowed_mentions: { parse: [] },
+            embeds: [{
+              title: "🎲 New Doctor Dice update is live! | อัปเดตใหม่ขึ้นเว็บแล้ว!",
+              url: $url,
+              color: 3066993,
+              description: ("**What'"'"'s new | มีอะไรใหม่**\n" + $lines
+                + "\n\n▶ **Play now | เล่นเลย:** " + $url
+                + "\n\nStill seeing the old version? Refresh the page or reopen the app.\nถ้ายังเห็นเวอร์ชันเก่า ลองรีเฟรชหน้าเว็บ หรือปิดแอปแล้วเปิดใหม่")[0:4000],
+              timestamp: (now | todate)
+            }]
+          }' > payload.json
+
+          code=$(curl -sS -o resp.txt -w '%{http_code}' -H 'Content-Type: application/json' \
+            --data-binary @payload.json "$WEBHOOK")
+          echo "Discord answered HTTP $code"
+          if [ "$code" -ge 300 ]; then
+            head -c 500 resp.txt; echo
+            exit 1
+          fi
