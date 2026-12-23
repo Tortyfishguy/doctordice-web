@@ -884,6 +884,62 @@ body {
 		height: 42px;
 	}
 }
+/* มือถือกับแท็บเล็ตถือแนวตั้ง: เกมออกแบบจอนอน ภาพเหลือแถบบนสุด ตัวหนังสือเล็กราวครึ่งของตอนจอนอน
+   ขึ้นแผ่นบอกให้หมุนจอ ใต้หน้าโหลด การ์ดติดตั้ง และกล่องพิมพ์ DECISIONS "มือถือจอตั้งขึ้นแผ่นให้หมุนจอ" */
+#ddrot {
+	display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) and (max-aspect-ratio: 3/4) {
+	#ddrot {
+		position: fixed;
+		inset: 0;
+		z-index: 9;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		gap: 14px;
+		padding: 24px;
+		box-sizing: border-box;
+		background: #061312;
+		color: #fbf6ea;
+		font-family: 'DD Mitr', 'Noto Sans Thai', system-ui, sans-serif;
+		font-weight: 500;
+		text-align: center;
+	}
+}
+
+#ddrot svg {
+	width: 120px;
+	height: 120px;
+	animation: rot-turn 2.4s ease-in-out infinite;
+}
+
+@keyframes rot-turn {
+	0%, 25% { transform: rotate(0deg); }
+	55%, 85% { transform: rotate(-90deg); }
+	100% { transform: rotate(0deg); }
+}
+
+#ddrot h2 {
+	margin: 0;
+	font-size: 26px;
+	font-weight: 500;
+}
+
+#ddrot p {
+	max-width: 340px;
+	margin: 0;
+	font-size: 18px;
+	line-height: 1.45;
+	color: #cfe3de;
+}
+
+#ddrot p.rot-lock {
+	font-size: 16px;
+	color: #9fbab4;
+}
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -898,6 +954,13 @@ body {
 		<noscript>
 			Your browser does not support JavaScript.
 		</noscript>
+
+		<div id="ddrot" role="alert">
+			<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="92" rx="9" fill="#fbf6ea"/><rect x="43" y="24" width="34" height="72" rx="3" fill="#2f8f83"/><circle cx="60" cy="100" r="2.6" fill="#2f8f83"/></svg>
+			<h2></h2>
+			<p class="rot-why"></p>
+			<p class="rot-lock"></p>
+		</div>
 
 		<div id="ddl" role="status" aria-busy="true">
 			<div class="ddl-fade">
@@ -918,12 +981,58 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":80749800,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":87702704,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // มือถือจอละเอียด 3 เท่า เช่น iPhone Plus: วาดที่ 2 เท่าพอ ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
 // Safari ปิดแท็บที่ใช้หน่วยความจำเกินแล้วโหลดหน้าใหม่ docs/WEB_PERF.md ใส่ ?dpr=full ไม่จำกัด
 if (navigator.maxTouchPoints > 1 && window.devicePixelRatio > 2 && !/[?&]dpr=full\b/.test(location.search)) {
 	window.devicePixelRatio = 2;
+}
+// เพดานภาพต่อวินาทีของเกม window.ddFps ตั้งจาก Perf.set_fps 0 = ไม่จำกัด หน้าโหลดจึงลื่นเท่าเดิม
+// ไม่ใช้ Engine.max_fps เพราะ Godot บนเว็บรอด้วยการวนเช็กเวลา CPU ทำงานเต็มตลอด ตรงนี้เบราว์เซอร์รอให้ CPU ได้พักจริง
+(function () {
+	const raf = window.requestAnimationFrame.bind(window);
+	let next = 0;
+	window.ddFps = 0;
+	window.requestAnimationFrame = function (cb) {
+		const fps = window.ddFps;
+		if (!(fps > 0)) {
+			return raf(cb);
+		}
+		const step = 1000 / fps;
+		const tick = function (t) {
+			// เผื่อ 4 ms จอ 60 Hz ส่งเวลาคลาดได้เล็กน้อย
+			if (t < next - 4) {
+				raf(tick);
+				return;
+			}
+			next = Math.max(next + step, t + step / 2);
+			cb(t);
+		};
+		// พักจออยู่: หลับยาวก่อนแล้วค่อยรอจังหวะจอ
+		const nap = next - performance.now() - 20;
+		if (nap > 16) {
+			setTimeout(function () {
+				raf(tick);
+			}, nap);
+			return 0;
+		}
+		return raf(tick);
+	};
+})();
+// แผ่นหมุนจอ: ข้อความตามภาษาเครื่องแบบการ์ดติดตั้ง CSS #ddrot แสดงเองตอนจอตั้ง
+(function () {
+	const box = document.getElementById('ddrot');
+	const TH = /^th\b/i.test(navigator.language || '');
+	const S = TH ? ['หมุนมือถือเป็นแนวนอน', 'Doctor Dice เล่นบนจอแนวนอน ตัวหนังสือจะใหญ่ขึ้นเกือบสองเท่า', 'ถ้าจอไม่หมุนตาม ปิดล็อกการหมุนจอก่อน'] :
+		['Turn your phone sideways', 'Doctor Dice plays in landscape, where the text is almost twice as big.', "If the screen doesn't turn, switch off rotation lock first."];
+	box.querySelector('h2').textContent = S[0];
+	box.querySelector('.rot-why').textContent = S[1];
+	box.querySelector('.rot-lock').textContent = S[2];
+})();
+// ขอให้เบราว์เซอร์เก็บเซฟไว้ ไม่ลบเองตอนพื้นที่น้อยหรือไม่ได้เปิดนาน เบราว์เซอร์ตัดสินเองว่าจะให้ไหม
+if (navigator.storage && navigator.storage.persist) {
+	navigator.storage.persist().catch(function () {});
 }
 const engine = new Engine(GODOT_CONFIG);
 
