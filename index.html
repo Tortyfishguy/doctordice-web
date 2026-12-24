@@ -981,13 +981,35 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":87702704,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":87704480,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
-// มือถือจอละเอียด 3 เท่า เช่น iPhone Plus: วาดที่ 2 เท่าพอ ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
-// Safari ปิดแท็บที่ใช้หน่วยความจำเกินแล้วโหลดหน้าใหม่ docs/WEB_PERF.md ใส่ ?dpr=full ไม่จำกัด
-if (navigator.maxTouchPoints > 1 && window.devicePixelRatio > 2 && !/[?&]dpr=full\b/.test(location.search)) {
-	window.devicePixelRatio = 2;
-}
+// ความละเอียดภาพตามหน้าตั้งค่า window.ddRes ตั้งจาก Perf.apply_web เปลี่ยนแล้ว Godot ปรับขนาด canvas เองในเฟรมถัดไป จำไว้ที่ dd.res ใช้ตั้งแต่เปิดหน้า
+// จอสัมผัส: low 1.5 เท่า normal 2 เท่า high 3 เท่า ไม่เกินจอจริง ค่าเริ่มวาดที่ 2 เท่า ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
+// Safari ปิดแท็บที่ใช้หน่วยความจำเกินแล้วโหลดหน้าใหม่ docs/WEB_PERF.md ใส่ ?dpr=full เท่ากับ high คอม: low 0.75 ของจอ นอกนั้นเท่าจอ
+(function () {
+	const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+	const first = window.devicePixelRatio || 1;
+	const real = function () {
+		return (own && own.get ? own.get.call(window) : first) || 1;
+	};
+	try {
+		window.ddRes = localStorage.getItem('dd.res') || 'normal';
+	} catch (e) {
+		window.ddRes = 'normal';
+	}
+	const full = /[?&]dpr=full\b/.test(location.search);
+	Object.defineProperty(window, 'devicePixelRatio', {
+		configurable: true,
+		get: function () {
+			const r = real();
+			const res = full ? 'high' : window.ddRes;
+			if (navigator.maxTouchPoints > 1) {
+				return Math.min(r, res === 'low' ? 1.5 : res === 'high' ? 3 : 2);
+			}
+			return res === 'low' ? r * 0.75 : r;
+		}
+	});
+})();
 // เพดานภาพต่อวินาทีของเกม window.ddFps ตั้งจาก Perf.set_fps 0 = ไม่จำกัด หน้าโหลดจึงลื่นเท่าเดิม
 // ไม่ใช้ Engine.max_fps เพราะ Godot บนเว็บรอด้วยการวนเช็กเวลา CPU ทำงานเต็มตลอด ตรงนี้เบราว์เซอร์รอให้ CPU ได้พักจริง
 (function () {
