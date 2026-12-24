@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798095100|10518802';
+const CACHE_VERSION = '1798131070|7721870';
 /** @type {string} */
 const CACHE_PREFIX = 'Doctor Dice-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
