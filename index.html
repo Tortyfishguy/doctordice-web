@@ -981,7 +981,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":89960540,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":89961340,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // ความละเอียดภาพตามหน้าตั้งค่า window.ddRes ตั้งจาก Perf.apply_web เปลี่ยนแล้ว Godot ปรับขนาด canvas เองในเฟรมถัดไป จำไว้ที่ dd.res ใช้ตั้งแต่เปิดหน้า
 // จอสัมผัส: low 1.5 เท่า normal 2 เท่า high 3 เท่า ไม่เกินจอจริง ค่าเริ่มวาดที่ 2 เท่า ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
@@ -1056,6 +1056,291 @@ const GODOT_THREADS_ENABLED = false;
 if (navigator.storage && navigator.storage.persist) {
 	navigator.storage.persist().catch(function () {});
 }
+// คลังไฟล์เกมของมือถือ: เก็บ .pck เป็นไฟล์ในเครื่องด้วย IndexedDB แล้วเกมอ่านทีละก้อนตอนใช้ ไม่ค้างทั้งไฟล์ราว 164 MB ในหน่วยความจำของหน้าเว็บ
+// Safari บน iPhone ปิดหน้าเว็บที่ใช้หน่วยความจำเกิน DECISIONS "มือถือเด้งกลับหน้าโหลด เก็บไฟล์เกมลงเครื่อง" กับ docs/WEB_PERF.md
+// tools/web.sh ฝังไฟล์นี้ลง index.html แล้วแก้ index.js ให้เรียก window.ddStore ตอนโหลดไฟล์กับตอนวางไฟล์ให้เกม
+// เกมอ่านไฟล์แบบรอผลทันที จึงใช้ XHR แบบ sync กับ blob URL ของก้อนนั้น เบราว์เซอร์เก็บ blob ใน IndexedDB เป็นไฟล์จริง
+// ใช้ไม่ได้ เช่น โหมดส่วนตัวหรือพื้นที่เต็ม: กลับไปถือทั้งไฟล์ในหน่วยความจำแบบเดิมเอง · ?store=1 บังคับเปิดบนคอม ?store=0 ปิด
+window.ddStore = (function () {
+	const BLOCK = 512 * 1024;
+	// ก้อนที่อ่านล่าสุด เก็บไว้ราว 4 MB
+	const KEEP = 8;
+	// ไฟล์ของ build เก่าในโฟลเดอร์เดียวกันลบทิ้ง
+	const HERE = location.pathname.replace(/[^/]*$/, '');
+	const force = (/[?&]store=(\w+)/.exec(location.search) || [])[1];
+	let sums = {};
+	let ok = !!window.indexedDB && (force ? force !== '0' : navigator.maxTouchPoints > 1);
+	let dbp = null;
+
+	const wait = (q) => new Promise((yes, no) => {
+		q.onsuccess = () => yes(q.result);
+		q.onerror = () => no(q.error || new Error('idb'));
+	});
+	const done = (tx) => new Promise((yes, no) => {
+		tx.oncomplete = () => yes();
+		tx.onerror = tx.onabort = () => no(tx.error || new Error('idb abort'));
+	});
+	function db() {
+		dbp = dbp || new Promise((yes, no) => {
+			const q = indexedDB.open('dd-files', 1);
+			q.onupgradeneeded = () => {
+				q.result.createObjectStore('meta');
+				q.result.createObjectStore('part');
+			};
+			q.onsuccess = () => yes(q.result);
+			q.onerror = q.onblocked = () => no(q.error || new Error('idb open'));
+		});
+		return dbp;
+	}
+	const range = (sum) => IDBKeyRange.bound([sum, 0], [sum, 1e9]);
+
+	// ตัวอักษรละไบต์ ข้อความจาก XHR แบบ sync รับ ArrayBuffer ไม่ได้
+	function pull(url, from, to) {
+		const x = new XMLHttpRequest();
+		x.open('GET', url, false);
+		x.overrideMimeType('text/plain; charset=x-user-defined');
+		if (to !== undefined) {
+			x.setRequestHeader('Range', `bytes=${from}-${to}`);
+		}
+		x.send();
+		if (to !== undefined ? x.status !== 206 : x.status !== 200 && x.status !== 0) {
+			throw new Error(`xhr ${x.status}`);
+		}
+		return x.responseText;
+	}
+	// ก้อนที่เก็บมีไบต์ 0 นำหน้า 1 ตัว กันเบราว์เซอร์อ่านไบต์แรกของก้อนเป็นเครื่องหมายรหัสตัวอักษรแล้วแปลงผิด
+	function bytes(s, skip, n) {
+		if (s.length !== n + skip) {
+			throw new Error(`size ${s.length} ${n + skip}`);
+		}
+		const u = new Uint8Array(n);
+		for (let i = 0; i < n; i++) {
+			u[i] = s.charCodeAt(i + skip);
+		}
+		return u;
+	}
+
+	class Lazy {
+		constructor(file, sum, size, blobs) {
+			this.file = file;
+			this.sum = sum;
+			this.size = size;
+			this.keep = new Map();
+			this.net = 0;
+			this.use(blobs);
+		}
+
+		use(blobs) {
+			(this.urls || []).forEach((u) => URL.revokeObjectURL(u));
+			this.blobs = blobs;
+			this.urls = blobs.map((b) => URL.createObjectURL(b));
+		}
+
+		block(i) {
+			let u = this.keep.get(i);
+			if (u) {
+				this.keep.delete(i);
+				this.keep.set(i, u);
+				return u;
+			}
+			const n = Math.min(BLOCK, this.size - i * BLOCK);
+			try {
+				u = bytes(pull(this.urls[i]), 1, n);
+			} catch (e) {
+				u = this.far(i, n, e);
+			}
+			this.keep.set(i, u);
+			if (this.keep.size > KEEP) {
+				this.keep.delete(this.keep.keys().next().value);
+			}
+			return u;
+		}
+
+		// ก้อนในเครื่องอ่านไม่ได้ เช่น ระบบล้างที่เก็บ: ดึงเฉพาะก้อนจากเว็บ แล้วขอที่อยู่ก้อนใหม่ไว้รอบหน้า
+		far(i, n, why) {
+			console.warn('[store]', this.file, i, String(why));
+			this.net++;
+			if (this.net === 1 || this.net % 16 === 0) {
+				blobs(this.sum).then((b) => b && this.use(b)).catch(() => {});
+			}
+			const a = i * BLOCK;
+			for (let k = 0; ; k++) {
+				const skip = Math.min(k, a);
+				try {
+					return bytes(pull(`${this.file}?part=${this.sum}`, a - skip, a + n - 1), skip, n);
+				} catch (e) {
+					if (k >= 3) {
+						throw e;
+					}
+				}
+			}
+		}
+
+		read(to, off, len, pos) {
+			const end = Math.min(pos + len, this.size);
+			let p = pos;
+			while (p < end) {
+				const i = Math.floor(p / BLOCK);
+				const at = p - i * BLOCK;
+				const n = Math.min(BLOCK - at, end - p);
+				to.set(this.block(i).subarray(at, at + n), off + p - pos);
+				p += n;
+			}
+			return Math.max(0, end - pos);
+		}
+	}
+
+	async function blobs(sum) {
+		const t = (await db()).transaction(['meta', 'part']);
+		const m = await wait(t.objectStore('meta').get(sum));
+		if (!m) {
+			return null;
+		}
+		const b = await wait(t.objectStore('part').getAll(range(sum)));
+		return b.length === m.n ? b : null;
+	}
+	async function drop(sum) {
+		const t = (await db()).transaction(['meta', 'part'], 'readwrite');
+		t.objectStore('meta').delete(sum);
+		t.objectStore('part').delete(range(sum));
+		await done(t);
+	}
+	async function clean() {
+		const s = (await db()).transaction('meta').objectStore('meta');
+		const [ks, ms] = await Promise.all([wait(s.getAllKeys()), wait(s.getAll())]);
+		const live = Object.values(sums).map((v) => v[0]);
+		for (let i = 0; i < ks.length; i++) {
+			if (ms[i].here === HERE && !live.includes(ks[i])) {
+				await drop(ks[i]);
+			}
+		}
+	}
+	// ลองเขียนแล้วอ่านก้อนเล็กก่อน ใช้ไม่ได้จะได้ไม่เสียเวลาเก็บไฟล์ใหญ่
+	let tried = null;
+	function probe() {
+		tried = tried || (async () => {
+			const u = Uint8Array.from([0, 255, 254, 0, 128, 200, 13, 10]);
+			let t = (await db()).transaction('part', 'readwrite');
+			t.objectStore('part').put(new Blob([u]), ['probe', 0]);
+			await done(t);
+			t = (await db()).transaction('part');
+			const b = await wait(t.objectStore('part').get(['probe', 0]));
+			const url = URL.createObjectURL(b);
+			const r = bytes(pull(url), 1, 7);
+			URL.revokeObjectURL(url);
+			if (r.some((x, i) => x !== u[i + 1])) {
+				throw new Error('probe');
+			}
+			await clean();
+		})();
+		return tried;
+	}
+	async function save(sum, size, res) {
+		const d = await db();
+		const rd = res.body.getReader();
+		let buf = new Uint8Array(BLOCK + 1);
+		let fill = 0;
+		let n = 0;
+		let all = 0;
+		const put = async (u) => {
+			const t = d.transaction('part', 'readwrite');
+			t.objectStore('part').put(new Blob([u]), [sum, n++]);
+			await done(t);
+		};
+		for (;;) {
+			const r = await rd.read();
+			if (r.done) {
+				break;
+			}
+			let v = r.value;
+			all += v.length;
+			while (v.length) {
+				const k = Math.min(v.length, BLOCK - fill);
+				buf.set(v.subarray(0, k), 1 + fill);
+				fill += k;
+				v = v.subarray(k);
+				if (fill === BLOCK) {
+					await put(buf);
+					fill = 0;
+				}
+			}
+		}
+		if (fill) {
+			await put(buf.slice(0, fill + 1));
+		}
+		buf = null;
+		if (all !== size) {
+			throw new Error(`size ${all} ${size}`);
+		}
+		const t = d.transaction('meta', 'readwrite');
+		t.objectStore('meta').put({ n, size, here: HERE }, sum);
+		await done(t);
+	}
+
+	return {
+		// {ชื่อไฟล์: [รหัสเนื้อไฟล์, ขนาด]} จาก tools/web.sh
+		sums: (s) => {
+			sums = s || {};
+		},
+		on: () => ok,
+		// คืนของที่ส่งให้ engine.copyToFS ได้ net = ฟังก์ชันโหลดจากเว็บ คืน Response · seen(ขนาด) เรียกเมื่อมีในเครื่องแล้ว ไม่ต้องโหลด
+		load: async (file, net, seen) => {
+			const [sum, size] = sums[file] || [];
+			if (ok && sum) {
+				let b = null;
+				try {
+					await probe();
+					b = await blobs(sum);
+					if (b && seen) {
+						seen(size);
+					}
+				} catch (e) {
+					console.warn('[store] off', String(e));
+					ok = false;
+				}
+				if (ok && !b) {
+					const res = await net(); // โหลดจากเว็บพลาด ให้ตัวเรียกลองใหม่เอง
+					try {
+						await save(sum, size, res);
+						b = await blobs(sum);
+					} catch (e) {
+						console.warn('[store] off', String(e));
+						ok = false;
+						await drop(sum).catch(() => {});
+					}
+				}
+				if (b) {
+					console.log(`[store] ${file} ${b.length}`);
+					return new Lazy(file, sum, size, b);
+				}
+			}
+			return (await net()).arrayBuffer();
+		},
+		// วางไฟล์ให้ระบบไฟล์ของเกม FS กับ ErrnoError จาก index.js · คืน false = ไม่ใช่ไฟล์ของคลัง ให้วางแบบเดิม
+		mount: (FS, path, lazy) => {
+			if (!(lazy instanceof Lazy)) {
+				return false;
+			}
+			const node = FS.create(path, 0o444);
+			node.usedBytes = lazy.size;
+			node.stream_ops = Object.assign({}, node.stream_ops, {
+				read: (stream, to, off, len, pos) => {
+					try {
+						return pos >= lazy.size ? 0 : lazy.read(to, off, len, pos);
+					} catch (e) {
+						console.error('[store]', path, pos, String(e));
+						throw new FS.ErrnoError(29);
+					}
+				},
+				write: () => {
+					throw new FS.ErrnoError(63);
+				},
+			});
+			return true;
+		},
+	};
+}());
+window.ddStore.sums({"index.clips.pck":["8be41753073ddef66ed69c27f285c527",28764792],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["0a134388958713a19729be41322189fb",89961340]});
 const engine = new Engine(GODOT_CONFIG);
 
 // การ์ดสอนเพิ่มลงหน้าจอโฮม DECISIONS "grilling สอนเพิ่มลงหน้าจอโฮม"
@@ -1571,12 +1856,12 @@ const guide = (function () {
 		if (name === undefined) {
 			return;
 		}
-		fetch(name).then((r) => {
+		window.ddStore.load(name, () => fetch(name).then((r) => {
 			if (!r.ok) {
 				throw new Error(`HTTP ${r.status}`);
 			}
-			return r.arrayBuffer();
-		}).then((b) => {
+			return r;
+		})).then((b) => {
 			lateBufs.push([name, b]);
 			lateCopy();
 			lateLoad(i + 1, 0);
@@ -1675,6 +1960,50 @@ const guide = (function () {
 		}, fail);
 	}
 }());
+// จดว่าเกมหยุดกลางคันไหม: เกมเรียก ddLife.beat ทุก 5 วินาทีจาก src/ui/game.gd เปิดครั้งใหม่แล้วครั้งก่อนไม่ได้ปิดเอง = เบราว์เซอร์ปิดหน้าทิ้ง
+// เก็บในเครื่องอย่างเดียวที่ dd.life ดูได้ที่แผ่นตัวเลข ?perf กับแนบในกล่องความเห็นตอนผู้เล่นกดส่งเอง docs/WEB_PERF.md
+window.ddLife = (function () {
+	const KEY = 'dd.life';
+	const t0 = Date.now();
+	let d = {};
+	try {
+		d = JSON.parse(localStorage.getItem(KEY)) || {};
+	} catch (e) {}
+	const last = d.now;
+	d.n = d.n || 0;
+	if (last && !last.bye) {
+		d.n++;
+		d.last = last;
+	}
+	d.now = { where: 'load', mb: 0, min: 0, bye: document.hidden ? 1 : 0 };
+	const save = () => {
+		try {
+			localStorage.setItem(KEY, JSON.stringify(d));
+		} catch (e) {}
+	};
+	save();
+	const bye = (v) => {
+		if (d.now) {
+			d.now.bye = v;
+			save();
+		}
+	};
+	addEventListener('pagehide', () => bye(1));
+	addEventListener('pageshow', () => bye(0));
+	document.addEventListener('visibilitychange', () => bye(document.hidden ? 1 : 0));
+	return {
+		beat: (where) => {
+			let mb = 0;
+			try {
+				mb = Math.round(engine.rtenv.HEAP8.length / 1048576);
+			} catch (e) {}
+			d.now = { where, mb, min: Math.round((Date.now() - t0) / 6000) / 10, bye: document.hidden ? 1 : 0 };
+			save();
+		},
+		// ข้อความสั้น เช่น "died 2x play d1 s2 7.5m" ว่างถ้าไม่เคย
+		text: () => (d.n ? `died ${d.n}x${d.last ? ` ${d.last.where} ${d.last.min}m` : ''}` : ''),
+	};
+}());
 // กล่องส่งความเห็น: เปิดจาก src/ui/feedback.gd ส่งแบบ no-cors เข้า Google Form อ่านผลตอบกลับไม่ได้ ส่งได้ถือว่าสำเร็จ
 window.ddFeedback = (function () {
 	let box = null;
@@ -1732,7 +2061,7 @@ window.ddFeedback = (function () {
 				msg.textContent = t.empty;
 				return;
 			}
-			const info = c.game + ' ' + screen.width + 'x' + screen.height + ' ' + navigator.userAgent;
+			const info = [c.game, window.ddStore.on() ? 'store' : '', window.ddLife.text()].filter(Boolean).join(' ') + ' ' + screen.width + 'x' + screen.height + ' ' + navigator.userAgent;
 			const body = new URLSearchParams();
 			body.append(c.rate, rate ? String(rate) : '');
 			body.append(c.text, text);
