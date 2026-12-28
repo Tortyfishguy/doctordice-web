@@ -5,7 +5,7 @@
      ขั้นดาวน์โหลดจาก onProgress ของ Godot · ขั้นเตรียมห้องตรวจ เกมเรียก ddLoader.prep ทุกเฟรมที่อุ่น shader (src/ui/web_loader.gd)
      เสร็จ ddLoader.done ส่งกล่องโลโก้เมนู → โลโก้เลื่อนไปจอด ที่เหลือจาง 0.4 วินาที แล้วบอกเกมให้เมนูเริ่มท่าเข้า
      พิกัดเป็น px เวที 1920x1080 จากกลุ่ม boot ใน layout/layout-1920x1080.json ที่ tools/web.sh ฝังแทน DD_LAYOUT
-     ไฟล์ที่ web.sh วางข้าง index.html: loader-bg.webp ทางเดินเมนูเบลอจาก tools/make_loader_bg.gd · loader-logo.webp จาก art/menu/logo-menu.webp · loader-mitr.ttf จาก fonts/Mitr-Medium.ttf -->
+     ไฟล์ที่ web.sh วางข้าง index.html: loader-bg.webp ทางเดินเมนูเบลอจาก tools/make_loader_bg.gd · loader-logo.webp จาก art/menu/logo-paint.webp · loader-mitr.ttf จาก fonts/Mitr-Medium.ttf -->
 <html lang="th">
 	<head>
 		<meta charset="utf-8">
@@ -981,7 +981,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":90066864,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":78770252,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // ความละเอียดภาพตามหน้าตั้งค่า window.ddRes ตั้งจาก Perf.apply_web เปลี่ยนแล้ว Godot ปรับขนาด canvas เองในเฟรมถัดไป จำไว้ที่ dd.res ใช้ตั้งแต่เปิดหน้า
 // จอสัมผัส: low 1.5 เท่า normal 2 เท่า high 3 เท่า ไม่เกินจอจริง ค่าเริ่มวาดที่ 2 เท่า ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
@@ -1340,7 +1340,7 @@ window.ddStore = (function () {
 		},
 	};
 }());
-window.ddStore.sums({"index.clips.pck":["8be41753073ddef66ed69c27f285c527",28764792],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["25e5f9cfff45a6188c7465e73ef5a430",90066864]});
+window.ddStore.sums({"index.clips.pck":["f8ee135a8ad74c82bea77ae2101ae5f9",10881924],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["7556967eba6a5e235a391cfa435c8315",78770252]});
 const engine = new Engine(GODOT_CONFIG);
 
 // การ์ดสอนเพิ่มลงหน้าจอโฮม DECISIONS "grilling สอนเพิ่มลงหน้าจอโฮม"
@@ -1539,7 +1539,7 @@ const guide = (function () {
 }());
 
 (function () {
-	const L = {"boot":{"_note":"2026-11-21 หน้าโหลดเว็บ (DECISIONS \"grilling หน้าโหลดเว็บ\") อยู่ใน web/shell.html tools/web.sh ฝังกลุ่มนี้ลง index.html พื้น = ฉากเมนูเบลอวางแบบ menu.art_offset_x logo = โลโก้กลางจอ เลื่อนไปจอดที่ menu.logo ตอนเสร็จ ecg = เส้นชีพจรเลื่อนวนด้วย CSS ไม่บอกความคืบหน้า bar = แถบความคืบหน้า text = กำลังดาวน์โหลด หรือ กำลังเตรียมห้องตรวจ hint = บรรทัดเล็กหลังรอเกิน 4 วินาที fail = กล่องเปิดเกมไม่ได้","_bg":"2026-11-24 พื้นหน้าโหลด web/loader-bg.webp จาก tools/make_loader_bg.gd = ทางเดินเมนูกว้าง 2640 เบลอ วางที่ x -360 ของเวที 1920 ตรงกับ HallRun บนจอกว้างสุด","bg":[-360,0,2640,1080],"_mon":"2026-12-21 หน้าโหลดเป็นจอมอนิเตอร์ข้างเตียง DECISIONS \"หน้าโหลดจอมอนิเตอร์กับการ์ดติดตั้งคลิปบอร์ด\" mon = ตัวเครื่องเหล็ก scr = จอดำในเครื่อง ecg = เส้นชีพจรที่วาดไปตามความคืบหน้าจริง pct = ตัวเลขเปอร์เซ็นต์แบบ LED text = บรรทัดสถานะในจอ hint = บรรทัดใต้เครื่องหลังรอเกิน 4 วินาที fail = ข้อความเปิดเกมไม่ได้ขึ้นในจอแทนเส้น","logo":[610,190,700,350],"mon":[590,566,740,240],"scr":[616,590,688,182],"ecg":[636,602,456,116],"pct":[1100,610,184,96],"text":[636,724,648,40],"hint":[460,838,1000,44],"fail":[616,590,688,182]},"art":[-360,2640,1080]};
+	const L = {"boot":{"_note":"2026-11-21 หน้าโหลดเว็บ (DECISIONS \"grilling หน้าโหลดเว็บ\") อยู่ใน web/shell.html tools/web.sh ฝังกลุ่มนี้ลง index.html พื้น = ฉากเมนูเบลอวางแบบ menu.art_offset_x logo = โลโก้กลางจอ เลื่อนไปจอดที่ menu.logo ตอนเสร็จ ecg = เส้นชีพจรเลื่อนวนด้วย CSS ไม่บอกความคืบหน้า bar = แถบความคืบหน้า text = กำลังดาวน์โหลด หรือ กำลังเตรียมห้องตรวจ hint = บรรทัดเล็กหลังรอเกิน 4 วินาที fail = กล่องเปิดเกมไม่ได้","_bg":"พื้นหน้าโหลด web/loader-bg.webp จาก tools/make_loader_bg.gd ภาพกว้าง 2640 เบลอ วางที่ x -360 ของเวที 1920","bg":[-360,0,2640,1080],"_mon":"2026-12-21 หน้าโหลดเป็นจอมอนิเตอร์ข้างเตียง DECISIONS \"หน้าโหลดจอมอนิเตอร์กับการ์ดติดตั้งคลิปบอร์ด\" mon = ตัวเครื่องเหล็ก scr = จอดำในเครื่อง ecg = เส้นชีพจรที่วาดไปตามความคืบหน้าจริง pct = ตัวเลขเปอร์เซ็นต์แบบ LED text = บรรทัดสถานะในจอ hint = บรรทัดใต้เครื่องหลังรอเกิน 4 วินาที fail = ข้อความเปิดเกมไม่ได้ขึ้นในจอแทนเส้น","logo":[610,190,700,350],"mon":[590,566,740,240],"scr":[616,590,688,182],"ecg":[636,602,456,116],"pct":[1100,610,184,96],"text":[636,724,648,40],"hint":[460,838,1000,44],"fail":[616,590,688,182]},"art":[-360,2640,1080]};
 	const root = document.getElementById('ddl');
 	const bg = root.querySelector('.ddl-bg');
 	const stage = root.querySelector('.ddl-stage');
