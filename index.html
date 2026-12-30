@@ -981,7 +981,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":77701824,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":77921180,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // ความละเอียดภาพตามหน้าตั้งค่า window.ddRes ตั้งจาก Perf.apply_web เปลี่ยนแล้ว Godot ปรับขนาด canvas เองในเฟรมถัดไป จำไว้ที่ dd.res ใช้ตั้งแต่เปิดหน้า
 // จอสัมผัส: low 1.5 เท่า normal 2 เท่า high 3 เท่า ไม่เกินจอจริง ค่าเริ่มวาดที่ 2 เท่า ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
@@ -1341,7 +1341,145 @@ window.ddStore = (function () {
 		},
 	};
 }());
-window.ddStore.sums({"index.clips.pck":["f8ee135a8ad74c82bea77ae2101ae5f9",10881924],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["bc04a115b71ea86b25297932d976bad7",77701824]});
+window.ddStore.sums({"index.clips.pck":["f8ee135a8ad74c82bea77ae2101ae5f9",10881924],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["29027ef498ac3b9af590a2af929816a9",77921180]});
+// คอมไพล์ shader ทุกตัวพร้อมกันระหว่างดาวน์โหลดเกม แล้วส่งตัวที่เสร็จให้ Godot DECISIONS "เปิดครั้งแรกบน Windows เร็วขึ้น"
+// Windows แปลง shader ผิวลูกเต๋าตัวละราว .2 วินาที Godot สั่งแล้วรอทีละตัว รวมกันนาทีกว่า เบราว์เซอร์ทำขนานได้ถ้าสั่งรวดเดียว
+// index.shaders.json อัดจาก build นี้ด้วย tools/web_shaders.cjs · ตัวไหนไม่ตรงหรือโหลดไฟล์ไม่ได้ Godot คอมไพล์เองแบบเดิม
+// ทำเฉพาะ Windows เครื่องอื่นไม่ช้า · ?perf=noshaders ปิดไว้เทียบ
+(function () {
+	const SET = {"file":"index.shaders.json","attrs":{"alpha":false,"depth":true,"stencil":false,"antialias":false,"premultipliedAlpha":true,"preserveDrawingBuffer":false,"powerPreference":"default","failIfMajorPerformanceCaveat":false,"majorVersion":2,"minorVersion":0,"enableExtensionsByDefault":1,"explicitSwapControl":1,"proxyContextToMainThread":0,"renderViaOffscreenBackBuffer":false}};
+	if (!SET || !/Windows/.test(navigator.userAgent) || /[?&]perf=[^&]*noshaders/.test(location.search)) {
+		return;
+	}
+	// พื้นที่วาดเดียวกับเกม ค่าตั้งต้องเท่ากับที่ Godot ขอ เพราะ Godot จะได้ตัวเดิมนี้ไปใช้ต่อ
+	const gl = document.getElementById('canvas').getContext('webgl2', SET.attrs);
+	if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) {
+		return;
+	}
+	const raw = {};
+	const wrap = (name, fn) => {
+		raw[name] = gl[name].bind(gl);
+		gl[name] = fn;
+	};
+	const ids = new Map(); // โค้ด → เลข
+	const ready = new Map(); // "เลข vertex|เลข fragment" → โปรแกรมที่สั่งไว้แล้ว
+	const stat = { n: 0, hit: 0, miss: 0 };
+
+	fetch(SET.file).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((data) => {
+		const code = data.src.map((runs) => {
+			const out = [];
+			for (let i = 0; i < runs.length; i += 2) {
+				for (let k = 0; k < runs[i + 1]; k++) {
+					out.push(data.lines[runs[i] + k]);
+				}
+			}
+			return out.join('\n');
+		});
+		const made = [];
+		const shader = (i, type) => {
+			if (!made[i]) {
+				made[i] = raw.createShader(type);
+				raw.shaderSource(made[i], code[i]);
+				raw.compileShader(made[i]);
+			}
+			return made[i];
+		};
+		for (const [v, f] of data.prog) {
+			const p = raw.createProgram();
+			raw.attachShader(p, shader(v, gl.VERTEX_SHADER));
+			raw.attachShader(p, shader(f, gl.FRAGMENT_SHADER));
+			raw.linkProgram(p);
+			ready.set(v + '|' + f, p);
+		}
+		made.forEach((s) => gl.deleteShader(s)); // หายจริงเมื่อโปรแกรมที่ใช้อยู่ถูกลบ
+		code.forEach((c, i) => ids.set(c, i));
+		stat.n = data.prog.length;
+	}).catch((e) => console.warn('shaders', e));
+
+	// shader ที่รู้จักยังไม่ส่งให้เบราว์เซอร์ จนรู้ว่าทั้งคู่ไม่มีในชุดที่สั่งไว้
+	wrap('createShader', (t) => {
+		const s = raw.createShader(t);
+		s.ddType = t;
+		return s;
+	});
+	wrap('shaderSource', (s, c) => {
+		s.ddId = ids.get(c);
+		if (s.ddId === undefined) {
+			raw.shaderSource(s, c);
+		} else {
+			s.ddCode = c;
+		}
+	});
+	wrap('compileShader', (s) => {
+		if (s.ddId === undefined) {
+			raw.compileShader(s);
+		}
+	});
+	wrap('getShaderParameter', (s, k) => (s.ddId !== undefined && k === gl.COMPILE_STATUS ? true : raw.getShaderParameter(s, k)));
+	wrap('createProgram', () => {
+		const p = raw.createProgram();
+		p.ddSh = [];
+		return p;
+	});
+	wrap('attachShader', (p, s) => {
+		p.ddSh.push(s);
+		if (s.ddId === undefined) {
+			raw.attachShader(p, s);
+		}
+	});
+	wrap('detachShader', (p, s) => {
+		if (s.ddId === undefined) {
+			raw.detachShader(p, s);
+		}
+	});
+	wrap('linkProgram', (p) => {
+		const of = (t) => p.ddSh.find((s) => s.ddType === t);
+		const v = of(gl.VERTEX_SHADER), f = of(gl.FRAGMENT_SHADER);
+		const key = v && f ? v.ddId + '|' + f.ddId : '';
+		const q = ready.get(key);
+		if (q) {
+			ready.delete(key);
+			p.ddQ = q;
+			stat.hit++;
+		} else {
+			stat.miss++;
+			for (const s of p.ddSh) {
+				if (s.ddId !== undefined) {
+					raw.shaderSource(s, s.ddCode);
+					raw.compileShader(s);
+					raw.attachShader(p, s);
+					s.ddId = undefined;
+				}
+			}
+			raw.linkProgram(p);
+		}
+		p.ddSh.forEach((s) => {
+			s.ddCode = null;
+		});
+		p.ddSh = [];
+	});
+	for (const name of ['useProgram', 'getProgramParameter', 'getProgramInfoLog', 'validateProgram', 'isProgram', 'getAttachedShaders',
+		'getUniformLocation', 'getUniform', 'getUniformIndices', 'getUniformBlockIndex', 'uniformBlockBinding', 'getActiveUniform', 'getActiveUniforms',
+		'getActiveUniformBlockName', 'getActiveUniformBlockParameter', 'getActiveAttrib', 'getAttribLocation', 'getFragDataLocation']) {
+		wrap(name, (p, ...a) => raw[name]((p && p.ddQ) || p, ...a));
+	}
+	wrap('deleteProgram', (p) => {
+		if (p && p.ddQ) {
+			raw.deleteProgram(p.ddQ);
+		}
+		raw.deleteProgram(p);
+	});
+	window.ddShaders = {
+		stat,
+		// เมนูขึ้นแล้ว: คืนหน่วยความจำของโค้ดกับตัวที่ไม่ได้ใช้
+		end() {
+			ready.forEach((p) => raw.deleteProgram(p));
+			ready.clear();
+			ids.clear();
+		},
+	};
+}());
+
 const engine = new Engine(GODOT_CONFIG);
 
 // การ์ดสอนเพิ่มลงหน้าจอโฮม DECISIONS "grilling สอนเพิ่มลงหน้าจอโฮม"
@@ -1770,6 +1908,9 @@ const guide = (function () {
 	let finished = false;
 	function remove() {
 		clearTimeout(slow);
+		if (window.ddShaders) {
+			window.ddShaders.end();
+		}
 		root.remove();
 	}
 	// เกมเรียกตอนอุ่น shader ทุกเฟรม
