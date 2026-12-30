@@ -43,7 +43,7 @@ jobs:
           SHA: ${{ github.sha }}
           EVENT: ${{ github.event_name }}
           COMMITS_JSON: ${{ toJSON(github.event.commits) }}
-          PLAY_URL: https://tortyfishguy.github.io/doctordice-web/play/
+          PLAY_URL: https://doctordicegame.itch.io/doctor-dice
           SITE_URL: https://tortyfishguy.github.io/doctordice-web/
         run: |
           set -euo pipefail
