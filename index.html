@@ -981,7 +981,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":77944964,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":79401932,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // ความละเอียดภาพตามหน้าตั้งค่า window.ddRes ตั้งจาก Perf.apply_web เปลี่ยนแล้ว Godot ปรับขนาด canvas เองในเฟรมถัดไป จำไว้ที่ dd.res ใช้ตั้งแต่เปิดหน้า
 // จอสัมผัส: low 1.5 เท่า normal 2 เท่า high 3 เท่า ไม่เกินจอจริง ค่าเริ่มวาดที่ 2 เท่า ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
@@ -1341,7 +1341,7 @@ window.ddStore = (function () {
 		},
 	};
 }());
-window.ddStore.sums({"index.clips.pck":["f8ee135a8ad74c82bea77ae2101ae5f9",10881924],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["4a62cba1d09437dc3abd87536424b017",77944964]});
+window.ddStore.sums({"index.clips.pck":["f8ee135a8ad74c82bea77ae2101ae5f9",10881924],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["ccef3c9e82acc21e9d80e6afb35f97d6",79401932]});
 // คอมไพล์ shader ทุกตัวพร้อมกันระหว่างดาวน์โหลดเกม แล้วส่งตัวที่เสร็จให้ Godot DECISIONS "เปิดครั้งแรกบน Windows เร็วขึ้น"
 // Windows แปลง shader ผิวลูกเต๋าตัวละราว .2 วินาที Godot สั่งแล้วรอทีละตัว รวมกันนาทีกว่า เบราว์เซอร์ทำขนานได้ถ้าสั่งรวดเดียว
 // index.shaders.json อัดจาก build นี้ด้วย tools/web_shaders.cjs · ตัวไหนไม่ตรงหรือโหลดไฟล์ไม่ได้ Godot คอมไพล์เองแบบเดิม
@@ -1679,7 +1679,7 @@ const guide = (function () {
 }());
 
 (function () {
-	const L = {"boot":{"_note":"2026-11-21 หน้าโหลดเว็บ (DECISIONS \"grilling หน้าโหลดเว็บ\") อยู่ใน web/shell.html tools/web.sh ฝังกลุ่มนี้ลง index.html พื้น = ฉากเมนูเบลอวางแบบ menu.art_offset_x logo = โลโก้กลางจอ เลื่อนไปจอดที่ menu.logo ตอนเสร็จ ecg = เส้นชีพจรเลื่อนวนด้วย CSS ไม่บอกความคืบหน้า bar = แถบความคืบหน้า text = กำลังดาวน์โหลด หรือ กำลังเตรียมห้องตรวจ hint = บรรทัดเล็กหลังรอเกิน 4 วินาที fail = กล่องเปิดเกมไม่ได้","_bg":"พื้นหน้าโหลด web/loader-bg.webp จาก tools/make_loader_bg.gd ภาพกว้าง 2640 เบลอ วางที่ x -360 ของเวที 1920","bg":[-360,0,2640,1080],"_mon":"2026-12-21 หน้าโหลดเป็นจอมอนิเตอร์ข้างเตียง DECISIONS \"หน้าโหลดจอมอนิเตอร์กับการ์ดติดตั้งคลิปบอร์ด\" mon = ตัวเครื่องเหล็ก scr = จอดำในเครื่อง ecg = เส้นชีพจรที่วาดไปตามความคืบหน้าจริง pct = ตัวเลขเปอร์เซ็นต์แบบ LED text = บรรทัดสถานะในจอ hint = บรรทัดใต้เครื่องหลังรอเกิน 4 วินาที fail = ข้อความเปิดเกมไม่ได้ขึ้นในจอแทนเส้น","logo":[610,190,700,350],"mon":[590,566,740,240],"scr":[616,590,688,182],"ecg":[636,602,456,116],"pct":[1100,610,184,96],"text":[636,724,648,40],"hint":[460,838,1000,44],"fail":[616,590,688,182]},"art":[-360,2640,1080]};
+	const L = {"boot":{"prep":{"_doc":"2026-12-31 ตัวบนคอมเปิดครั้งแรก BootPrep: text = ข้อความ bar = เส้นความคืบหน้า อยู่บนกระดาษคลิปบอร์ดที่เมนูยังไม่ขึ้น show_after = รอกี่วินาทีก่อนขึ้น","text":[1440,500,400,48],"bar":[1510,566,260,6],"fs":30,"ink":"#1F3F3B","show_after":0.35},"_note":"2026-11-21 หน้าโหลดเว็บ (DECISIONS \"grilling หน้าโหลดเว็บ\") อยู่ใน web/shell.html tools/web.sh ฝังกลุ่มนี้ลง index.html พื้น = ฉากเมนูเบลอวางแบบ menu.art_offset_x logo = โลโก้กลางจอ เลื่อนไปจอดที่ menu.logo ตอนเสร็จ ecg = เส้นชีพจรเลื่อนวนด้วย CSS ไม่บอกความคืบหน้า bar = แถบความคืบหน้า text = กำลังดาวน์โหลด หรือ กำลังเตรียมห้องตรวจ hint = บรรทัดเล็กหลังรอเกิน 4 วินาที fail = กล่องเปิดเกมไม่ได้","_bg":"พื้นหน้าโหลด web/loader-bg.webp จาก tools/make_loader_bg.gd ภาพกว้าง 2640 เบลอ วางที่ x -360 ของเวที 1920","bg":[-360,0,2640,1080],"_mon":"2026-12-21 หน้าโหลดเป็นจอมอนิเตอร์ข้างเตียง DECISIONS \"หน้าโหลดจอมอนิเตอร์กับการ์ดติดตั้งคลิปบอร์ด\" mon = ตัวเครื่องเหล็ก scr = จอดำในเครื่อง ecg = เส้นชีพจรที่วาดไปตามความคืบหน้าจริง pct = ตัวเลขเปอร์เซ็นต์แบบ LED text = บรรทัดสถานะในจอ hint = บรรทัดใต้เครื่องหลังรอเกิน 4 วินาที fail = ข้อความเปิดเกมไม่ได้ขึ้นในจอแทนเส้น","logo":[610,190,700,350],"mon":[590,566,740,240],"scr":[616,590,688,182],"ecg":[636,602,456,116],"pct":[1100,610,184,96],"text":[636,724,648,40],"hint":[460,838,1000,44],"fail":[616,590,688,182]},"art":[-360,2640,1080]};
 	const root = document.getElementById('ddl');
 	const bg = root.querySelector('.ddl-bg');
 	const stage = root.querySelector('.ddl-stage');
