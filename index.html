@@ -981,7 +981,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":79401932,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":79411328,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 // ความละเอียดภาพตามหน้าตั้งค่า window.ddRes ตั้งจาก Perf.apply_web เปลี่ยนแล้ว Godot ปรับขนาด canvas เองในเฟรมถัดไป จำไว้ที่ dd.res ใช้ตั้งแต่เปิดหน้า
 // จอสัมผัส: low 1.5 เท่า normal 2 เท่า high 3 เท่า ไม่เกินจอจริง ค่าเริ่มวาดที่ 2 เท่า ภาพเต็มจอทุกชั้นเล็กลงราวครึ่ง ลดหน่วยความจำกับงาน GPU
@@ -1341,7 +1341,7 @@ window.ddStore = (function () {
 		},
 	};
 }());
-window.ddStore.sums({"index.clips.pck":["f8ee135a8ad74c82bea77ae2101ae5f9",10881924],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["ccef3c9e82acc21e9d80e6afb35f97d6",79401932]});
+window.ddStore.sums({"index.clips.pck":["f8ee135a8ad74c82bea77ae2101ae5f9",10881924],"index.late.pck":["644355134abd469a539324782ed97f33",45494136],"index.pck":["7802aec09d797bdfc362a46c2b61c7e4",79411328]});
 // คอมไพล์ shader ทุกตัวพร้อมกันระหว่างดาวน์โหลดเกม แล้วส่งตัวที่เสร็จให้ Godot DECISIONS "เปิดครั้งแรกบน Windows เร็วขึ้น"
 // Windows แปลง shader ผิวลูกเต๋าตัวละราว .2 วินาที Godot สั่งแล้วรอทีละตัว รวมกันนาทีกว่า เบราว์เซอร์ทำขนานได้ถ้าสั่งรวดเดียว
 // index.shaders.json อัดจาก build นี้ด้วย tools/web_shaders.cjs · ตัวไหนไม่ตรงหรือโหลดไฟล์ไม่ได้ Godot คอมไพล์เองแบบเดิม
